@@ -1,6 +1,6 @@
 # Agent skills by Charles Otwere
 
-[![skills.sh](https://skills.sh/b/cmotwere/skills)](https://skills.sh/cmotwere/skills)
+
 
 Open-source [Agent Skills](https://agentskills.io) (the `SKILL.md` format) for Claude Code,
 claude.ai, Codex, Cursor and other agents that support it. Each skill turns a real business
