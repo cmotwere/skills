@@ -1,0 +1,20 @@
+[Unit]
+Description=Gunicorn for sample-site (example.com)
+After=network.target
+
+[Service]
+User=deploy
+Group=deploy
+WorkingDirectory=/var/www/sample-site/app
+EnvironmentFile=/var/www/sample-site/.env
+ExecStart=/var/www/sample-site/venv/bin/gunicorn mysite.wsgi:application \
+    --bind 127.0.0.1:8011 \
+    --workers 3 \
+    --timeout 60 \
+    --access-logfile - \
+    --error-logfile -
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

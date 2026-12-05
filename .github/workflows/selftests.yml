@@ -1,0 +1,48 @@
+name: Self-tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  selftests:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.9", experimental: false }
+          - { os: ubuntu-latest, python: "3.13", experimental: false }
+          - { os: windows-latest, python: "3.12", experimental: true }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run every skill's self-test
+        shell: bash
+        run: |
+          status=0
+          for s in skills/*/ templates/skill-template/; do
+            name=$(basename "$s")
+            printf '%-26s ' "$name"
+            if out=$(python "$s/scripts/selftest.py" 2>&1); then
+              echo "$out" | tail -1
+            else
+              echo "FAILED"
+              echo "$out"
+              status=1
+            fi
+          done
+          exit $status
+      - name: The repo passes its own launch check
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: python skills/repo-launch-check/scripts/launch_check.py . --history --out "$RUNNER_TEMP/launch" --fail-on high

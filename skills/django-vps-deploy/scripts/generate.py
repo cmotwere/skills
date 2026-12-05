@@ -347,7 +347,8 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
         p = out / name
-        p.write_text(content, encoding="utf-8", newline="\n")
+        with p.open("w", encoding="utf-8", newline="\n") as fh:  # LF endings even on Windows (3.9-safe)
+            fh.write(content)
         if name.endswith(".sh"):
             p.chmod(0o755)
     print(json.dumps({"ok": True, "out": str(out), "files": sorted(files),

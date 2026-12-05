@@ -1,0 +1,12 @@
+{
+  "rows set aside in ragged_rows.csv": 1,
+  "empty rows removed": 1,
+  "duplicate rows removed": 1,
+  "dates converted to ISO (YYYY-MM-DD)": 38,
+  "numbers normalised": 38,
+  "booleans set to true/false": 39,
+  "spaces trimmed": 1,
+  "spelling variants unified": 2,
+  "missing placeholders blanked": 2,
+  "rows written to cleaned.csv": 39
+}

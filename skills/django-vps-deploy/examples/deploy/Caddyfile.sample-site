@@ -1,0 +1,20 @@
+
+# --- sample-site (added by django-vps-deploy) ---
+example.com, www.example.com {
+    encode gzip zstd
+
+    handle_path /static/* {
+        root * /var/www/sample-site/app/staticfiles
+        file_server
+    }
+
+    handle_path /media/* {
+        root * /var/www/sample-site/app/media
+        file_server
+    }
+
+    handle {
+        reverse_proxy 127.0.0.1:8011
+    }
+}
+# --- end sample-site ---

@@ -1,0 +1,40 @@
+﻿Order ID,Order Date,City,Product,Quantity,Amount,Paid,Email,Notes
+ORD-1001,2026-06-05,Accra,Tomato Paste,13,162.5,true,cust1@example.com,
+ORD-1002,2026-06-19,Kumasi,Rice 5kg,2,13,true,cust2@example.com,
+ORD-1003,2026-07-26,Accra,Tomato Paste,3,144,false,cust3@example.com,
+ORD-1004,2026-01-27,Kumasi,Tomato Paste,19,237.5,true,cust4@example.com,
+ORD-1005,2026-10-19,Kumasi,Rice 5kg,13,-45,true,cust5@example.com,rush
+ORD-1006,2026-05-26,Accra,Tomato Paste,5,32.5,false,cust6@example.com,
+ORD-1007,2026-09-27,Cape Coast,Tomato Paste,6,75,true,cust7@example.com,
+ORD-1008,2026-06-04,Cape Coast,Rice 5kg,18,225,true,cust8@example.com,
+ORD-1009,2026-08-26,Accra,Café Latte Mix,11,242,false,cust9@example.com,
+ORD-1010,2026-05-08,Accra,Tomato Paste,6,288,false,cust10@example.com,
+ORD-1011,2026-09-16,Tamale,Tomato Paste,11,98500,true,cust11@example.com,
+ORD-1012,2026-02-26,Kumasi,Café Latte Mix,6,58.5,false,cust12@example.com,
+ORD-1013,2026-01-22,Cape Coast,Sugar 1kg,,19.5,false,cust13@example.com,rush
+ORD-1014,2026-06-20,Takoradi,Rice 5kg,16,104,true,cust14@example.com,
+ORD-1015,2026-05-28,Tamale,Tomato Paste,,37.5,false,cust15@example.com,
+ORD-1016,2026-05-23,Accra,Café Latte Mix,13,126.75,false,cust16@example.com,
+ORD-1017,2099-03-14,Accra,Cooking Oil 1L,4,88,false,cust17@example.com,
+ORD-1018,2026-03-20,Takoradi,Rice 5kg,13,286,true,cust18@example.com,
+ORD-1019,2026-08-13,Kumasi,Café Latte Mix,18,175.5,false,not-an-email,
+ORD-1020,2026-07-12,Kumasi,Rice 5kg,13,624,true,cust20@example.com,
+ORD-1021,2026-03-20,Takoradi,Tomato Paste,8,twelve,true,cust21@example.com,
+ORD-1022,2026-05-10,Takoradi,Tomato Paste,1,48,false,cust22@example.com,rush
+ORD-1023,2026-13-45,Cape Coast,Tomato Paste,11,528,true,cust23@example.com,
+ORD-1024,2026-08-25,Takoradi,Rice 5kg,13,286,false,cust24@example.com,rush
+ORD-1025,2026-11-13,Accra,Cooking Oil 1L,2,96,false,cust25@example.com,
+ORD-1026,2026-03-04,Accra,Rice 5kg,11,71.5,true,cust26@example.com,
+ORD-1027,2026-10-17,Tamale,Tomato Paste,18,225,true,cust27@example.com,
+ORD-1028,2026-02-28,Takoradi,Cooking Oil 1L,7,45.5,false,cust28@example.com,
+ORD-1029,2026-06-20,Accra,Rice 5kg,12,264,false,cust29@example.com,
+ORD-1030,2026-08-28,Accra,Cooking Oil 1L,16,156,true,cust30@example.com,
+ORD-1031,2026-06-24,Kumasi,Tomato Paste,9,198,true,cust31@example.com,
+ORD-1033,2026-11-15,Tamale,Cooking Oil 1L,9,58.5,false,cust33@example.com,
+ORD-1034,2026-04-18,Tamale,Cooking Oil 1L,18,117,true,cust34@example.com,rush
+ORD-1035,2026-04-27,Kumasi,Tomato Paste,13,624,false,cust35@example.com,
+ORD-1036,2026-06-13,Takoradi,Sugar 1kg,1,9.75,true,cust36@example.com,
+ORD-1037,2026-10-12,Tamale,Rice 5kg,15,146.25,true,cust37@example.com,
+ORD-1038,2026-02-08,Tamale,Cooking Oil 1L,16,768,false,cust38@example.com,
+ORD-1039,2026-10-13,Accra,Rice 5kg,16,156,false,cust39@example.com,rush
+ORD-1040,2026-04-16,Tamale,Rice 5kg,6,132,false,cust40@example.com,
