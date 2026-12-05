@@ -1,0 +1,31 @@
+customer_id,first_name,last_name,email,city,signup_date,loyalty_tier
+1,Kwame,Boateng,kwame.boateng1@example.com,Tamale,2025-10-16,Gold
+2,Kwesi,Owusu,kwesi.owusu2@example.com,Cape Coast,2025-01-27,Silver
+3,Abena,Asante,abena.asante3@example.com,Kumasi,2025-12-16,Gold
+4,Efua,Addo,efua.addo4@example.com,Takoradi,2025-11-28,Bronze
+5,Kwame,Boateng,kwame.boateng5@example.com,Cape Coast,2025-07-24,Bronze
+6,Adjoa,Owusu,adjoa.owusu6@example.com,Kumasi,2025-10-02,Silver
+7,Ama,Osei,ama.osei7@example.com,Takoradi,2025-10-24,Silver
+8,Fiifi,Darko,fiifi.darko8@example.com,Takoradi,2025-12-26,Gold
+9,Kojo,Boateng,kojo.boateng9@example.com,Tamale,2025-02-02,Bronze
+10,Kojo,Asante,kojo.asante10@example.com,Tamale,2025-11-14,Gold
+11,Abena,Darko,abena.darko11@example.com,Cape Coast,2025-07-19,Silver
+12,Efua,Darko,efua.darko12@example.com,Cape Coast,2025-04-11,Gold
+13,Ama,Osei,ama.osei13@example.com,Cape Coast,2025-11-23,Bronze
+14,Fiifi,Appiah,fiifi.appiah14@example.com,Cape Coast,2025-10-19,Bronze
+15,Fiifi,Asante,fiifi.asante15@example.com,Cape Coast,2025-05-10,Bronze
+16,Kofi,Addo,kofi.addo16@example.com,Takoradi,2025-02-12,Bronze
+17,Akua,Boateng,akua.boateng17@example.com,Accra,2025-05-14,Silver
+18,Kofi,Mensah,kofi.mensah18@example.com,Cape Coast,2025-10-25,Bronze
+19,Akua,Appiah,akua.appiah19@example.com,Cape Coast,2025-05-17,Bronze
+20,Ama,Osei,ama.osei20@example.com,Accra,2025-02-04,Gold
+21,Efua,Mensah,efua.mensah21@example.com,Kumasi,2025-07-10,Gold
+22,Abena,Boateng,abena.boateng22@example.com,Accra,2025-06-11,Silver
+23,Esi,Darko,esi.darko23@example.com,Takoradi,2025-08-28,Gold
+24,Akua,Owusu,akua.owusu24@example.com,Cape Coast,2025-09-09,Silver
+25,Adjoa,Asante,adjoa.asante25@example.com,Tamale,2025-07-09,Gold
+26,Abena,Appiah,abena.appiah26@example.com,Accra,2025-07-19,Silver
+27,Ama,Darko,ama.darko27@example.com,Cape Coast,2025-10-21,Bronze
+28,Ama,Appiah,ama.appiah28@example.com,Takoradi,2025-06-22,Silver
+29,Kwesi,Osei,kwesi.osei29@example.com,Takoradi,2025-01-19,Bronze
+30,Adjoa,Mensah,adjoa.mensah30@example.com,Tamale,2025-05-21,Silver

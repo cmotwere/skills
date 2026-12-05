@@ -15,6 +15,8 @@ npx skills add cmotwere/skills --skill <skill-name>
 
 | Skill | What it does |
 |---|---|
+| [repo-launch-check](skills/repo-launch-check) | Checks a repo is safe and ready to make public: leaked API keys (including in git history), committed `.env` and database files, README, license and `.gitignore`, with a READY / NOT READY verdict. |
+| [data-dictionary](skills/data-dictionary) | Documents CSVs, a SQLite database or Django models: every field's type, keys, values and missing rate, relationships and broken links, an ER diagram, and personal-data fields flagged. |
 | [csv-insights](skills/csv-insights) | Drop in any CSV: finds duplicates, broken rows, spelling variants, extreme values and bad dates, writes a cleaned copy and an HTML report with charts. |
 | [django-security-review](skills/django-security-review) | Scans a Django project for risky settings, SQL injection, XSS, hard-coded secrets and committed `.env` or database files, with a fix for each finding. |
 | [django-vps-deploy](skills/django-vps-deploy) | Deploys Django to an Ubuntu VPS with Gunicorn, systemd and Caddy (HTTPS): preflight checks, generated configs, a step-by-step guide and one-command redeploys. |
@@ -22,6 +24,46 @@ npx skills add cmotwere/skills --skill <skill-name>
 
 Every skill folder has `scripts/selftest.py`: run it with `python` (`python3` on macOS and Linux) to
 check the skill works on your machine.
+
+---
+
+## repo-launch-check
+
+```bash
+npx skills add cmotwere/skills --skill repo-launch-check
+```
+
+Ask Claude *"Is this repo safe to make public?"* or *"Check my portfolio repo before I share it."* It reads
+only what's tracked in git (what the public will see) and checks:
+
+- **Secrets:** AWS, GitHub, Stripe, OpenAI, Anthropic, Google and Slack keys, private keys, database URLs with
+  passwords, Django secret keys and hard-coded passwords. With `--history` it also scans **every past commit**,
+  because deleting a key doesn't remove it from history. Values are always masked in the report.
+- **Files that shouldn't be there:** `.env`, credentials and key files, databases (including ones deleted
+  but still in history), virtualenvs, `node_modules`, logs, files over 10 MB
+- **What visitors judge you by:** a missing or broken README (no setup steps, dead image links, placeholder
+  text, a clone URL pointing at the wrong repo), no license, no `.gitignore`, UTF-16 requirements files,
+  hard-coded paths like `C:\Users\<name>\...`
+
+It ends with a READY / NOT READY verdict and a fix for every finding. It never changes, commits or rewrites anything.
+
+---
+
+## data-dictionary
+
+```bash
+npx skills add cmotwere/skills --skill data-dictionary
+```
+
+Ask Claude *"Document this database"* or *"Make a data dictionary for these CSVs."* Works with CSV files,
+SQLite databases, Django `models.py`, or Django models together with their database.
+
+- Every field: type, key, nullable, allowed values, range, missing rate and examples
+- **Relationships:** declared foreign keys, plus links inferred from the data with a match rate
+- **Broken links:** e.g. orders pointing at customer 99, who doesn't exist (SQLite doesn't enforce foreign keys by default)
+- **Personal data** (names, emails, phones, addresses) flagged, with values kept out of the output
+- A **Mermaid ER diagram** that renders on GitHub, plus HTML and JSON versions
+- A descriptions file: Claude drafts field descriptions marked *(draft)*, you confirm them, and they're kept when you regenerate
 
 ---
 

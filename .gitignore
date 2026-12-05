@@ -4,3 +4,9 @@ __pycache__/
 clients/
 *.zip
 dist/
+
+# local environments and data
+venv/
+.venv/
+.env
+db.sqlite3
