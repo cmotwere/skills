@@ -1,0 +1,2 @@
+# Test fixtures must keep their exact bytes (encoding and line endings)
+skills/csv-insights/assets/*.csv binary

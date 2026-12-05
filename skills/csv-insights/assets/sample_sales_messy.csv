@@ -1,0 +1,43 @@
+Order ID,Order Date,City ,Product,Quantity,Amount,Paid,Email,Notes
+ORD-1001,6/5/2026,Accra,Tomato Paste,13,$162.50,Yes,cust1@example.com,
+ORD-1002,6/19/2026,Kumasi,Rice 5kg,2,$13.00,Yes,cust2@example.com,
+ORD-1003,7/26/2026, Accra,Tomato Paste,3,$144.00,No,cust3@example.com,
+ORD-1004,1/27/2026,Kumasi,Tomato Paste,19,$237.50,Yes,cust4@example.com,
+ORD-1005,10/19/2026,Kumasi,Rice 5kg,13,(45.00),Yes,cust5@example.com,rush
+ORD-1006,5/26/2026,accra,Tomato Paste,5,$32.50,No,cust6@example.com,
+ORD-1007,9/27/2026,Cape Coast,Tomato Paste,6,$75.00,Yes,cust7@example.com,
+ORD-1008,6/4/2026,Cape Coast,Rice 5kg,18,$225.00,Yes,cust8@example.com,
+ORD-1009,8/26/2026,ACCRA,Café Latte Mix,11,$242.00,No,cust9@example.com,
+ORD-1010,5/8/2026,Accra,Tomato Paste,6,$288.00,No,cust10@example.com,
+ORD-1011,9/16/2026,Tamale,Tomato Paste,11,"$98,500.00",Yes,cust11@example.com,
+ORD-1012,2/26/2026,Kumasi,Café Latte Mix,6,$58.50,No,cust12@example.com,
+ORD-1013,1/22/2026,Cape Coast,Sugar 1kg,N/A,$19.50,No,cust13@example.com,rush
+ORD-1014,6/20/2026,Takoradi,Rice 5kg,16,$104.00,Yes,cust14@example.com,
+ORD-1015,5/28/2026,Tamale,Tomato Paste,-,$37.50,No,cust15@example.com,
+ORD-1016,5/23/2026,Accra,Café Latte Mix,13,$126.75,No,cust16@example.com,
+ORD-1017,3/14/2099,Accra,Cooking Oil 1L,4,$88.00,No,cust17@example.com,
+ORD-1018,3/20/2026,Takoradi,Rice 5kg,13,$286.00,Yes,cust18@example.com,
+ORD-1019,8/13/2026,Kumasi,Café Latte Mix,18,$175.50,No,not-an-email,
+ORD-1020,7/12/2026,Kumasi,Rice 5kg,13,$624.00,Yes,cust20@example.com,
+ORD-1021,3/20/2026,Takoradi,Tomato Paste,8,twelve,Yes,cust21@example.com,
+ORD-1022,5/10/2026,Takoradi,Tomato Paste,1,$48.00,No,cust22@example.com,rush
+ORD-1023,2026-13-45,Cape Coast,Tomato Paste,11,$528.00,Yes,cust23@example.com,
+ORD-1024,8/25/2026,Takoradi,Rice 5kg,13,$286.00,No,cust24@example.com,rush
+ORD-1025,11/13/2026,Accra,Cooking Oil 1L,2,$96.00,No,cust25@example.com,
+ORD-1025,11/13/2026,Accra,Cooking Oil 1L,2,$96.00,No,cust25@example.com,
+ORD-1026,3/4/2026,Accra,Rice 5kg,11,$71.50,Yes,cust26@example.com,
+ORD-1027,10/17/2026,Tamale,Tomato Paste,18,$225.00,Yes,cust27@example.com,
+ORD-1028,2/28/2026,Takoradi,Cooking Oil 1L,7,$45.50,No,cust28@example.com,
+ORD-1029,6/20/2026,Accra,Rice 5kg,12,$264.00,No,cust29@example.com,
+,,,,,,,,
+ORD-1030,8/28/2026,Accra,Cooking Oil 1L,16,$156.00,Yes,cust30@example.com,
+ORD-1031,6/24/2026,Kumasi,Tomato Paste,9,$198.00,Yes,cust31@example.com,
+ORD-1032,4/17/2026,Cape Coast,Rice 5kg, bag,12,$576.00,No,cust32@example.com,
+ORD-1033,11/15/2026,Tamale,Cooking Oil 1L,9,$58.50,No,cust33@example.com,
+ORD-1034,4/18/2026,Tamale,Cooking Oil 1L,18,$117.00,Yes,cust34@example.com,rush
+ORD-1035,4/27/2026,Kumasi,Tomato Paste,13,$624.00,No,cust35@example.com,
+ORD-1036,6/13/2026,Takoradi,Sugar 1kg,1,$9.75,Yes,cust36@example.com,
+ORD-1037,10/12/2026,Tamale,Rice 5kg,15,$146.25,Yes,cust37@example.com,
+ORD-1038,2/8/2026,Tamale,Cooking Oil 1L,16,$768.00,No,cust38@example.com,
+ORD-1039,10/13/2026,Accra,Rice 5kg,16,$156.00,No,cust39@example.com,rush
+ORD-1040,4/16/2026,Tamale,Rice 5kg,6,$132.00,No,cust40@example.com,

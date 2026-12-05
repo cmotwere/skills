@@ -1,10 +1,9 @@
 # Agent skills by Charles Otwere
 
-
-
 Open-source [Agent Skills](https://agentskills.io) (the `SKILL.md` format) for Claude Code,
-claude.ai, Codex, Cursor and other agents that support it. Each skill turns a real business
-workflow into rules that code checks, so the results are predictable and testable, not guessed.
+claude.ai, Codex, Cursor and other agents that support it. Each skill turns a real workflow into
+rules that code checks, so the results are predictable and testable, not guessed. Every skill ships
+with a self-test and needs only Python 3.9+, with no extra packages.
 
 Install any skill with one command:
 
@@ -16,9 +15,88 @@ npx skills add cmotwere/skills --skill <skill-name>
 
 | Skill | What it does |
 |---|---|
+| [csv-insights](skills/csv-insights) | Drop in any CSV: finds duplicates, broken rows, spelling variants, extreme values and bad dates, writes a cleaned copy and an HTML report with charts. |
+| [django-security-review](skills/django-security-review) | Scans a Django project for risky settings, SQL injection, XSS, hard-coded secrets and committed `.env` or database files, with a fix for each finding. |
+| [django-vps-deploy](skills/django-vps-deploy) | Deploys Django to an Ubuntu VPS with Gunicorn, systemd and Caddy (HTTPS): preflight checks, generated configs, a step-by-step guide and one-command redeploys. |
 | [ad-spend-review](skills/ad-spend-review) | Checks Google Ads, Meta and Microsoft Ads campaigns against your own targets from CSV exports and writes a client-ready report. Read-only: it never changes an ad account. |
 
-More skills are on the way.
+Every skill folder has `scripts/selftest.py`: run it with `python` (`python3` on macOS and Linux) to
+check the skill works on your machine.
+
+---
+
+## csv-insights
+
+```bash
+npx skills add cmotwere/skills --skill csv-insights
+```
+
+Ask Claude *"What's wrong with sales_export.csv?"* or *"Clean this file"*. It handles UTF-8, UTF-16 and
+Windows-1252 files; comma, semicolon, tab and pipe delimiters; `$1,234.50`, `(45.00)` and `12,5`
+style numbers; and dates in any common format.
+
+It finds:
+- **Broken rows** (an unquoted comma shifting columns), **exact duplicates** and empty rows
+- **Spelling variants** that split one category into several: `Accra` / `accra` / `ACCRA`
+- **Extreme values** with row numbers (an extra zero turning 9,850 into 98,500)
+- **Invalid and future dates**, numbers stored as text, **repeated IDs**, missing-value placeholders
+- Totals, averages, medians, date ranges, top categories and strong correlations
+
+With `--clean` it writes `cleaned.csv` (ISO dates, plain numbers, unified spellings, true/false), sets
+broken rows aside to fix by hand, and logs every change. The original file is never touched.
+
+```
+Issues to look at
+- 1 row(s) have a different number of fields than the header (e.g. row 35)...
+- 1 exact duplicate row(s), e.g. row 27 repeats row 26.
+- 'City' has the same value written different ways, e.g. 'Accra' (11) / 'accra' (1) / 'ACCRA' (1).
+- 'Amount' has 1 extreme value(s) far outside the typical range 65–239.75 (row 12: 98,500).
+```
+
+---
+
+## django-security-review
+
+```bash
+npx skills add cmotwere/skills --skill django-security-review
+```
+
+Ask Claude *"Review my Django project's security"* or *"Is this repo safe to make public?"*. It reads
+the code without running it and checks:
+
+- **Settings:** `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, CSRF/security middleware, secure cookies,
+  HTTPS settings, database passwords, CORS, password validators
+- **Code:** SQL built from strings, `@csrf_exempt`, `mark_safe` and `|safe`, `eval`/`pickle`/`shell=True`,
+  hard-coded API keys, open redirects
+- **Repository:** committed `.env` files, databases and virtualenvs
+- **Dependencies:** Django versions past their support period, UTF-16 requirements files
+
+Every finding has a severity, a file and line, and a fix. Settings files named for development
+(`local.py`, `dev.py`) are downgraded automatically. Use `--fail-on high` to gate a CI pipeline.
+
+---
+
+## django-vps-deploy
+
+```bash
+npx skills add cmotwere/skills --skill django-vps-deploy
+```
+
+Ask Claude *"Deploy this Django app to my VPS"*. It checks the project is ready (DEBUG, secret key,
+allowed hosts, static files, CSRF and proxy settings, requirements), asks for your domain, repo, user
+and port, then generates a `deploy/` folder:
+
+| File | Purpose |
+|---|---|
+| `NAME.service` | systemd unit running Gunicorn on `127.0.0.1:PORT` |
+| `Caddyfile.NAME` | Caddy site block: automatic HTTPS, static and media files, reverse proxy |
+| `env.example` | the environment variables the app reads (no real secrets) |
+| `redeploy.sh` | pull, install, migrate, collectstatic, restart, health check |
+| `DEPLOY.md` | first-deploy commands with every value filled in, plus troubleshooting |
+
+Built for shared servers: it checks the port, domain and service name are free, and backs up and
+validates the Caddyfile before reloading so other sites stay up. It never connects to your server;
+you run every command yourself.
 
 ---
 
