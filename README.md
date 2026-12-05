@@ -108,13 +108,19 @@ the code without running it and checks:
 
 - **Settings:** `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, CSRF/security middleware, secure cookies,
   HTTPS settings, database passwords, CORS, password validators
-- **Code:** SQL built from strings, `@csrf_exempt`, `mark_safe` and `|safe`, `eval`/`pickle`/`shell=True`,
+- **Code:** SQL injection (it parses the code and follows a query built with f-strings, `+` or `%` through
+  variables to where it runs), `@csrf_exempt`, `mark_safe` and `|safe`, `eval`/`pickle`/`shell=True`,
   hard-coded API keys, open redirects
 - **Repository:** committed `.env` files, databases and virtualenvs
 - **Dependencies:** Django versions past their support period, UTF-16 requirements files
 
 Every finding has a severity, a file and line, and a fix. Settings files named for development
-(`local.py`, `dev.py`) are downgraded automatically. Use `--fail-on high` to gate a CI pipeline.
+(`local.py`, `dev.py`) and credentials in test files are downgraded automatically. Use `--fail-on high`
+to gate a CI pipeline.
+
+It complements Django's `manage.py check --deploy` rather than replacing it: that command checks the
+settings of a running app, while this scan works without running anything and also covers code,
+repository and dependency problems. Run both when you can.
 
 ---
 

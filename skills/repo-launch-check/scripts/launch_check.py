@@ -166,7 +166,16 @@ class Checker:
         return (s[:6] + "…" + s[-2:]) if len(s) > 12 else s[:3] + "…"
 
     @staticmethod
-    def severity_for(sid, val):
+    def is_test_path(path: str) -> bool:
+        parts = Path(path).parts
+        name = parts[-1] if parts else ""
+        return name.startswith("test") or name.endswith(("_test.py", ".test.js", ".spec.js", ".test.ts", ".spec.ts")) \
+            or any(p in ("tests", "test", "__tests__", "spec", "fixtures") for p in parts[:-1])
+
+    @staticmethod
+    def severity_for(sid, val, path=""):
+        if sid == "generic-secret" and path and Checker.is_test_path(path):
+            return "low", " It's in a test file, where this is usually a fake fixture; make sure it isn't real."
         if sid == "django-secret-key" and "django-insecure-" in val:
             return "medium", (" It's Django's default development key: low risk if it was never used in "
                               "production, but generate a new one for any deployment.")
@@ -182,7 +191,7 @@ class Checker:
                 continue
             scanned += 1
             for line, sid, label, val in self.scan_text_for_secrets(text):
-                sev, note = self.severity_for(sid, val)
+                sev, note = self.severity_for(sid, val, rel.as_posix())
                 self.add("SEC-" + sid, sev, f"{label} in the code", rel.as_posix(), line,
                          f"Looks like a real credential ({self.mask(val)}).{note}",
                          "Move it to an environment variable or a git-ignored config file, then revoke "
@@ -213,7 +222,7 @@ class Checker:
                     if key in seen or (fname, "SEC-" + sid) in current:
                         continue
                     seen.add(key)
-                    sev, note = self.severity_for(sid, val)
+                    sev, note = self.severity_for(sid, val, fname)
                     self.add("HIST-" + sid, sev,
                              f"{label} in git history (removed from current files)", fname, 0,
                              f"Added in commit {commit}: {self.mask(val)}. Deleting it later doesn't remove it "

@@ -47,3 +47,42 @@ def safe_query(request, order_id):
     with connection.cursor() as cursor:
         cursor.execute("SELECT id FROM orders_order WHERE id = %s", [order_id])
         return cursor.fetchone()
+
+
+TABLE = "orders_order"
+
+
+def search_by_variable(request):
+    sql = f"SELECT id FROM orders_order WHERE customer = '{request.GET['c']}'"
+    with connection.cursor() as cursor:
+        cursor.execute(sql)
+        return cursor.fetchall()
+
+
+def filtered(request):
+    sql = "SELECT id FROM orders_order WHERE 1=1"
+    status = request.GET.get("status")
+    if status:
+        sql += " AND status = '" + status + "'"
+    with connection.cursor() as cursor:
+        cursor.execute(sql)
+        return cursor.fetchall()
+
+
+def by_format(request):
+    from .models import Order
+    return Order.objects.raw("SELECT * FROM orders_order WHERE ref = '{}'".format(request.GET["ref"]))
+
+
+def count_rows():
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT COUNT(*) FROM {TABLE}")
+        return cursor.fetchone()
+
+
+def safe_built(request, order_id):
+    sql = "SELECT id FROM orders_order WHERE id = %s"
+    sql += " AND paid = %s"
+    with connection.cursor() as cursor:
+        cursor.execute(sql, [order_id, True])
+        return cursor.fetchone()

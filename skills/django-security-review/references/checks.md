@@ -50,11 +50,15 @@ If Django sits behind a proxy that terminates HTTPS (Caddy, Nginx), also set
 | ID | Check | Severity |
 |---|---|---|
 | C01 | `@csrf_exempt` | medium |
-| C02 | `.raw()`, `.extra()`, `cursor.execute()` or `RawSQL()` given an f-string, `%`-formatted, `+`-joined or `.format()` string | high |
+| C02 | SQL built with an f-string, `+`, `+=`, `%` or `.format()` that reaches `cursor.execute()`, `executemany()`, `.raw()`, `.extra()` or `RawSQL()`, directly or through a variable in the same function | high (medium if only UPPER_CASE constants are inserted) |
 | C03 | `mark_safe(variable)`, `\|safe` in templates, `{% autoescape off %}` | medium |
 | C04 | `eval(`, `exec(`, `pickle.load(s)`, `yaml.load` without `SafeLoader`, `shell=True` | high |
-| C05 | Literal credentials: AWS/Stripe/Anthropic/GitHub key formats, or `*api_key*`, `*secret*`, `*password*`, `*token*` assigned a string of 6+ characters | high |
+| C05 | Literal credentials: AWS/Stripe/Anthropic/GitHub key formats, or `*api_key*`, `*secret*`, `*password*`, `*token*` assigned a string of 6+ characters | high (low in test files) |
 | C06 | `redirect(request.GET...)` / `HttpResponseRedirect(request.GET...)` | medium |
+
+C02 is found by parsing each Python file and following strings through variables within a function
+(files that can't be parsed fall back to a single-line pattern). Values passed in from another function
+or file aren't followed. Test files are those named `test*.py` or `*_test.py`, or inside a `tests/` folder.
 
 Lines that are comments, or contain `nosec`, are skipped. Add `# nosec` to a line only after deciding
 it's safe, ideally with a reason: `# nosec: admin-only field`.

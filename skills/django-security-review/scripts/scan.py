@@ -46,6 +46,144 @@ class Finding:
     notes: list = field(default_factory=list)
 
 
+# ---------- SQL tracing (AST) ----------
+SQL_SINKS = {"execute", "executemany", "raw", "extra", "RawSQL"}
+SQL_WORDS = re.compile(r"(?i)\b(select|insert|update|delete|where|from|order\s+by|values|join|limit)\b")
+
+
+class SqlTracer(ast.NodeVisitor):
+    """Finds SQL text built from dynamic values that reaches execute()/raw()/extra()/RawSQL(),
+    directly or through variables assigned earlier in the same function (or module)."""
+
+    def __init__(self, lines):
+        self.lines = lines
+        self.hits = []  # (sink_line, built_line, how, severity, snippet)
+        self.scopes = [{}]
+
+    # --- classify an expression: None = safe/unknown, else (line, how, constants_only)
+    def dynamic(self, node):
+        if isinstance(node, ast.JoinedStr):
+            vals = [v.value for v in node.values if isinstance(v, ast.FormattedValue)]
+            if vals:
+                return (node.lineno, "an f-string", all(self.is_const_name(v) for v in vals))
+            return None
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
+            left_str = self.stringy(node.left)
+            if isinstance(node.op, ast.Mod) and left_str and not self.is_literal(node.right):
+                return (node.lineno, "%-formatting", self.consts_only(node.right))
+            if isinstance(node.op, ast.Add) and (left_str or self.stringy(node.right)):
+                parts = [node.left, node.right]
+                if any(self.dynamic(x) or (not self.is_literal(x)) for x in parts):
+                    inner = [self.dynamic(x) for x in parts]
+                    consts = all((d is None and (self.is_literal(x) or self.is_const_name(x))) or (d and d[2])
+                                 for x, d in zip(parts, inner))
+                    return (node.lineno, "string concatenation (+)", consts)
+            return None
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "format" \
+                and self.stringy(node.func.value):
+            args = list(node.args) + [k.value for k in node.keywords]
+            if args and not all(self.is_literal(a) for a in args):
+                return (node.lineno, ".format()", all(self.is_literal(a) or self.is_const_name(a) for a in args))
+            return None
+        if isinstance(node, ast.Name):
+            return self.lookup(node.id)
+        return None
+
+    def stringy(self, node):
+        return (isinstance(node, ast.Constant) and isinstance(node.value, str)) or isinstance(node, ast.JoinedStr) \
+            or (isinstance(node, ast.Name) and self.lookup(node.id) is not None) \
+            or (isinstance(node, ast.BinOp) and self.dynamic(node) is not None)
+
+    @staticmethod
+    def is_literal(node):
+        return isinstance(node, ast.Constant) or (isinstance(node, (ast.Tuple, ast.List)) and
+                                                  all(isinstance(e, ast.Constant) for e in node.elts))
+
+    @staticmethod
+    def is_const_name(node):
+        return isinstance(node, ast.Name) and node.id.isupper() and len(node.id) > 1
+
+    def consts_only(self, node):
+        if isinstance(node, (ast.Tuple, ast.List)):
+            return all(self.is_literal(e) or self.is_const_name(e) for e in node.elts)
+        return self.is_const_name(node)
+
+    def lookup(self, name):
+        if name.startswith("__"):
+            return None
+        for scope in reversed(self.scopes):
+            if name in scope:
+                return scope[name]
+        return None
+
+    # --- scopes and assignments
+    def visit_FunctionDef(self, node):
+        self.scopes.append({"__start__": node.lineno})
+        self.generic_visit(node)
+        self.scopes.pop()
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_Assign(self, node):
+        self.generic_visit(node)
+        d = self.dynamic(node.value)
+        for t in node.targets:
+            if isinstance(t, ast.Name):
+                if d:
+                    self.scopes[-1][t.id] = d
+                else:
+                    self.scopes[-1].pop(t.id, None)
+
+    def visit_AnnAssign(self, node):
+        self.generic_visit(node)
+        if isinstance(node.target, ast.Name) and node.value is not None:
+            d = self.dynamic(node.value)
+            if d:
+                self.scopes[-1][node.target.id] = d
+            else:
+                self.scopes[-1].pop(node.target.id, None)
+
+    def visit_AugAssign(self, node):
+        self.generic_visit(node)
+        if isinstance(node.target, ast.Name) and isinstance(node.op, ast.Add):
+            prev = self.lookup(node.target.id)
+            d = self.dynamic(node.value)
+            if d or (prev and not self.is_literal(node.value)):
+                consts = (d[2] if d else self.is_literal(node.value) or self.is_const_name(node.value)) and (prev[2] if prev else True)
+                self.scopes[-1][node.target.id] = (node.lineno, "string concatenation (+=)", consts)
+            elif prev is None and isinstance(node.value, ast.Name) and not self.is_const_name(node.value):
+                pass
+
+    # --- sinks
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        f = node.func
+        name = f.attr if isinstance(f, ast.Attribute) else (f.id if isinstance(f, ast.Name) else "")
+        if name not in SQL_SINKS:
+            return
+        cands = []
+        if name == "extra":
+            for k in node.keywords:
+                if k.arg in ("where", "select", "tables") and isinstance(k.value, (ast.List, ast.Tuple, ast.Dict)):
+                    cands += list(k.value.values if isinstance(k.value, ast.Dict) else k.value.elts)
+        else:
+            if node.args:
+                cands.append(node.args[0])
+            cands += [k.value for k in node.keywords if k.arg in ("sql", "raw_query", "query")]
+        for c in cands:
+            d = self.dynamic(c)
+            if not d:
+                continue
+            built_line, how, consts = d
+            # skip things that clearly aren't SQL (e.g. a shell execute) unless the text looks like SQL
+            start = next((sc["__start__"] for sc in reversed(self.scopes) if "__start__" in sc), 1)
+            src = " ".join(self.lines[max(0, start - 1): node.end_lineno or node.lineno])
+            if name in ("execute", "executemany") and not SQL_WORDS.search(src) and isinstance(c, ast.Name):
+                continue
+            self.hits.append((node.lineno, built_line, how, "medium" if consts else "high",
+                              self.lines[node.lineno - 1].strip()[:140], name))
+
+
 class Scanner:
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -242,19 +380,51 @@ class Scanner:
                 continue
             rel = self.rel(p)
             is_settings = p.name == "settings.py" or p.parent.name == "settings"
+            is_test = p.name.startswith("test") or p.name.endswith("_test.py") or "tests" in p.parts
             self.files_scanned += 1
-            for i, line in enumerate(self.read(p).splitlines(), 1):
+            text = self.read(p)
+            lines = text.splitlines()
+            traced = False
+            if p.suffix == ".py":
+                try:
+                    tree = ast.parse(text)
+                except (SyntaxError, ValueError):
+                    tree = None
+                if tree is not None:
+                    traced = True
+                    tr = SqlTracer(lines)
+                    tr.visit(tree)
+                    for sink_line, built_line, how, sev, snippet, sink in tr.hits:
+                        if "nosec" in lines[sink_line - 1]:
+                            continue
+                        where = (f"The SQL is built with {how}" +
+                                 (f" on line {built_line}" if built_line != sink_line else "") +
+                                 f" and passed to {sink}().")
+                        if sev == "medium":
+                            where += (" Only UPPER_CASE constants are inserted, so it's safe if those never come "
+                                      "from user input or the database.")
+                        self.add("C02", sev, "SQL built from a string (possible SQL injection)", rel, sink_line,
+                                 where + f"  Line: {snippet}",
+                                 "cursor.execute('SELECT ... WHERE id = %s', [user_id])  # pass values as params")
+            for i, line in enumerate(lines, 1):
                 stripped = line.strip()
                 if stripped.startswith("#") or "nosec" in line:
                     continue
                 for fid, sev, title, rx, detail, fix in self.CODE_RULES:
                     if p.suffix == ".html" and fid not in ("C03",):
                         continue
+                    if fid == "C02" and traced:
+                        continue  # handled by SqlTracer
                     if fid == "C05" and (is_settings and "SECRET_KEY" in line):
                         continue  # covered by S02
                     if fid == "C05" and re.search(r"(?i)(password|token)\s*=\s*[\"'](changeme|password|xxx+|your[_-]|example|test)", line):
                         continue
                     if rx.search(line):
+                        if fid == "C05" and is_test:
+                            self.add(fid, "low", title + " (test file)", rel, i,
+                                     detail + " In a test file this is usually a fake fixture; make sure it isn't a "
+                                     f"real credential.  Line: {stripped[:140]}", fix)
+                            continue
                         self.add(fid, sev, title, rel, i, detail + f"  Line: {stripped[:140]}", fix)
 
     # ---------- repository ----------

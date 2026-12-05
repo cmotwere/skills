@@ -10,7 +10,7 @@ Fixes are proposed and only applied when the person agrees.
 
 The scanner is `scripts/scan.py` (Python 3.9+ standard library only). It parses settings with Python's
 `ast` module, so it reads values without executing anything. First time on a machine? Run
-`python scripts/selftest.py`. It should print 27/27 checks passed (25 if git isn't installed).
+`python scripts/selftest.py`. It should print 33/33 checks passed (31 if git isn't installed).
 
 ## 1. Run the scan
 
@@ -60,6 +60,31 @@ Offer to apply fixes. For each one the person approves:
   understands that collaborators' clones will break.
 
 Then **run the scan again** and show the before and after counts.
+
+## How this relates to `manage.py check --deploy`
+
+Django's own `python manage.py check --deploy` checks the settings the running app actually ends up with
+(DEBUG, HSTS, secure cookies, SSL redirect). It's authoritative for those, but it has to import the
+project, so it needs the environment, dependencies and secrets in place.
+
+This scan overlaps on settings on purpose, because it works on any checkout without running anything
+(a repo straight from GitHub, or one that won't start). It also covers what `check --deploy` doesn't look at:
+SQL built from strings, CSRF exemptions, XSS, hard-coded credentials, committed `.env` and database
+files, and the Django version.
+
+When the person has the project running locally, recommend running both: this scan first, then
+`python manage.py check --deploy` with their production settings, and fix anything either one reports.
+Don't run `manage.py` yourself as part of the review.
+
+## How SQL injection is found (C02)
+
+Python files are parsed, not just pattern-matched. Within each function, the scan follows a string built
+with an f-string, `+`, `+=`, `%` or `.format()` and reports it where it reaches `cursor.execute()`,
+`executemany()`, `.raw()`, `.extra()` or `RawSQL()`, even when it's built in a variable several lines earlier.
+The finding says where the SQL was built and where it runs. A constant query with parameters
+(`execute(sql, [value])`) is never flagged. If only UPPER_CASE constants are inserted (a table name, say),
+it's reported as medium, since it's only a problem if those values can come from users.
+It can't follow values across functions or files: a query passed in as a function argument isn't flagged.
 
 ## 4. Be honest about coverage
 

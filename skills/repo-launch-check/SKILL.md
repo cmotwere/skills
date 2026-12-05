@@ -9,7 +9,7 @@ This skill **reads the repo and reports. It never changes files, commits, or rew
 Fixes are applied only when the person agrees.
 
 The checker is `scripts/launch_check.py` (Python 3.9+ standard library; uses `git` if installed).
-First time on a machine? Run `python scripts/selftest.py`, which should print 23/23 checks passed.
+First time on a machine? Run `python scripts/selftest.py`, which should print 24/24 checks passed.
 
 ## 1. Run the check
 

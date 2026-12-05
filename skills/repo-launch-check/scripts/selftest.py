@@ -58,6 +58,8 @@ def build_messy(root: Path) -> Path:
         "```markdown\n# Demo App\n\nA small demo.\n\n## Setup\n\n```bash\n"
         "git clone https://github.com/someoneelse/demo-app.git\n```\n\n"
         "> Add screenshots here\n\n![screenshot](docs/screen.png)\n\n```\n")
+    (r / "tests").mkdir()
+    (r / "tests" / "test_login.py").write_text('client.login(username="alice", password="' + "pass12345" + '")\n')
     (r / "data.bin").write_bytes(b"\x00" * 11_000_000)
     commit(r, "app")
     return r
@@ -136,6 +138,7 @@ def main() -> int:
         check("no license", has("DOC-no-license"))
         check("no .gitignore", has("GIT-no-gitignore"))
         check("UTF-16 requirements file", has("DEP-utf16"))
+        check("password in a test file is only low", has("SEC-generic-secret", "low", "tests/test_login.py"))
         check("hard-coded C:\\Users path", has("PATH-local", file_part="run_server.bat"))
         check("secret values are masked in the report",
               not any("Q3WZ7K2M9P4R8T1V" in f.detail or "S3cretPass" in f.detail for f in c.findings))
