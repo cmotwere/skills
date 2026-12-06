@@ -98,7 +98,14 @@ def main() -> int:
               ["paid", "refunded", "shipped"])
         check("CSV: date range for order_date", cols["orders"]["order_date"]["type"] == "date"
               and cols["orders"]["order_date"]["range"][0].startswith("2026"))
-        check("markdown has a Mermaid ER diagram", "```mermaid" in md and "erDiagram" in md and "}o--||" in md)
+        check("markdown has a Mermaid ER diagram, inferred links dotted", "```mermaid" in md and "erDiagram" in md
+              and 'ORDERS }o..|| CUSTOMERS : "customer_id (inferred), 1 broken"' in md)
+        check("ER diagram marks keys and personal fields", "integer customer_id PK" in md and 'text email UK "PII: contact"' in md)
+        check("er_diagram.mmd written", (tmp / "csv" / "er_diagram.mmd").read_text(encoding="utf-8").startswith("erDiagram"))
+        check("summary line, data quality and open questions sections",
+              "3 tables · 18 fields" in md and "## Data quality" in md and "discount_pct`: missing in" in md
+              and "## Open questions" in md and "really a link to" in md)
+        check("personal data table with categories", "| `customers.email` | contact |" in md)
         check("HTML and descriptions template written",
               (tmp / "csv" / "data_dictionary.html").exists() and (tmp / "csv" / "descriptions_template.json").exists())
 
@@ -124,6 +131,42 @@ def main() -> int:
         check("SQLite: declared key with orphan value flagged", any("customer_id" in b for b in sq.get("broken_links", [])))
         check("SQLite: primary key and default read", scols["customers"]["customer_id"].get("key") == "PK"
               and scols["customers"]["loyalty_tier"].get("default") == "'Bronze'")
+        smd = (tmp / "sq" / "data_dictionary.md").read_text(encoding="utf-8")
+        check("SQLite: nullable foreign key drawn as optional, declared link solid", "ORDERS }o--o| CUSTOMERS" in smd)
+
+        # ---- personal data found from values, not only names
+        pii = tmp / "pii"
+        pii.mkdir()
+        cards = ["4111111111111111", "5500005555555559", "4012888888881881", "378282246310005", "6011111111111117"]
+        with (pii / "members.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["member_ref", "contact", "login_from", "payment_ref", "gov_ref", "email_verified", "phone_type",
+                        "diagnosis", "flag2", "plan"])
+            for i in range(10):
+                w.writerow([f"M{i:03d}", f"+233 24 {100 + i} {2000 + i}", f"10.0.{i}.{20 + i}", cards[i % 5],
+                            f"{100 + i}-4{i}-{1000 + i}", "yes" if i % 2 else "no", "mobile" if i % 3 else "home",
+                            "asthma" if i % 4 else "none", "x" if i % 2 else "y", "basic" if i % 2 else "plus"])
+        with (pii / "stores.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["store_id", "name", "latitude", "longitude"])
+            for i in range(5):
+                w.writerow([i + 1, f"Store {i}", 5.6 + i / 100, -0.18 - i / 100])
+        ps = run(pii, "--out", tmp / "piiout")
+        pdoc = json.loads((tmp / "piiout" / "data_dictionary.json").read_text(encoding="utf-8"))
+        pc = {c["name"]: c for t in pdoc["tables"] for c in t["columns"]}
+        cats = {k: pc[k].get("personal_category") for k in ("contact", "login_from", "payment_ref", "gov_ref", "diagnosis")}
+        check("PII from values: phones, IPs, card numbers (Luhn), SSNs; sensitive name",
+              cats == {"contact": "contact", "login_from": "online identifier", "payment_ref": "financial",
+                       "gov_ref": "government ID", "diagnosis": "special category"} or print("   ", cats))
+        check("PII: email_verified, phone_type and store coordinates are NOT personal",
+              not any(pc[k].get("personal") for k in ("email_verified", "phone_type", "latitude", "plan")))
+        pmd = (tmp / "piiout" / "data_dictionary.md").read_text(encoding="utf-8")
+        check("PII: values hidden everywhere, including the JSON",
+              "+233" not in pmd and "4111" not in pmd and "10.0." not in pmd and "asthma" not in pmd
+              and "4111" not in (tmp / "piiout" / "data_dictionary.json").read_text(encoding="utf-8"))
+        check("PII: why each field was flagged is explained", "values look like payment card numbers" in pmd)
+        check("open question for a cryptic field name", "What does `members.flag2` mean?" in pmd)
+        check("summary lists personal fields with categories", "members.gov_ref (government ID)" in ps.get("personal_data_fields", []))
 
         # ---- Django models alone
         dj = run(ASSETS / "django_shop", "--out", tmp / "dj")
@@ -144,6 +187,13 @@ def main() -> int:
         check("Django: product 'name' is not treated as personal", not dt["shop_product"]["name"].get("personal"))
         check("Django: docstring becomes table description",
               any(t.get("description") == "One purchase of one product." for t in ddoc["tables"]))
+        dmd = (tmp / "dj" / "data_dictionary.md").read_text(encoding="utf-8")
+        check("Django: links to tables with underscores use GitHub's anchors", "(#shop_orders)" in dmd)
+        check("Django: 'Referenced by' and primary key shown per table",
+              "Referenced by: `shop_orders.customer_id`" in dmd and "Primary key: `id`" in dmd)
+        run(ASSETS / "django_shop", "--out", tmp / "djkeys", "--diagram", "keys")
+        kmm = (tmp / "djkeys" / "er_diagram.mmd").read_text(encoding="utf-8")
+        check("--diagram keys draws only key fields", "customer_id FK" in kmm and "quantity" not in kmm)
 
         # ---- Django + database
         build_django_db(tmp / "dj.sqlite3")

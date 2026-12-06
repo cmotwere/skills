@@ -28,11 +28,45 @@ class (`CharField` becomes text, `ForeignKey` becomes a reference, and so on).
 
 ## Personal data
 
-Fields are flagged when the name suggests it (email, phone, first/last/full name, address, postcode,
-date of birth, national ID, passport, salary, card, IBAN, IP address), when values are emails, or when
-a `name`/`username` column sits in a table about people (employees, customers, users, students,
-patients, members, tenants, …). Flagged fields show only a distinct count unless `--show-personal`
-is used. This is a heuristic: review the list.
+A field is flagged, with a **category**, in this order (the first match wins):
+
+| Category | From the field name | From the values (80%+ of a sample) |
+|---|---|---|
+| special category | health, medical, diagnosis, disability, religion, ethnicity, race, sexual orientation, biometric, criminal, pregnancy, genetic, allergies, medication | |
+| government ID | ssn, passport, national_id, tax_id, TIN, driver's licence, NHS number, voter ID, Ghana Card | US SSN pattern `123-45-6789` |
+| financial | IBAN, account number, routing number, sort code, card number, CVV, salary, wage, income | card numbers (13–19 digits passing the Luhn check), IBANs |
+| contact | email, phone, mobile, tel, fax, WhatsApp | email addresses, phone numbers (7–15 digits, with `+`, a leading 0 or separators) |
+| identity | first/last/full/middle name, surname, date of birth, gender, sex, nationality, photo, signature; `name`/`username` in a table about people | |
+| location | address, street, postcode, ZIP; latitude/longitude only in tables about people | |
+| online identifier | IP address, device ID, MAC address, cookie ID, user agent, session ID; Django `GenericIPAddressField` | IPv4 and IPv6 addresses |
+
+Not flagged: names that describe a personal field without holding it (`email_verified`, `phone_type`,
+`address_count`, `is_mobile`), yes/no columns, and coordinates of stores or depots. Values are checked
+only when the name didn't already decide, so a column called `contact` full of phone numbers is caught.
+
+Flagged fields show only a count of distinct values (no examples, allowed values or ranges) unless
+`--show-personal` is used. The "Personal data" section lists each field with its category, why it was
+flagged and a one-line handling note. This is a heuristic, not legal advice: review the list.
+
+## ER diagram
+
+- Solid lines are declared foreign keys; dotted lines are inferred from the data.
+- A nullable foreign key is drawn as "zero or one" on the parent side (`}o--o|`), a required one as
+  exactly one (`}o--||`).
+- The label says how many values are broken, if any.
+- Fields are tagged PK, FK and UK (combined when both apply) and personal fields carry a `PII: category`
+  comment.
+- `--diagram auto` (default) draws every field for up to 10 tables and 120 fields, otherwise only key
+  fields; `full`, `keys` and `none` force a choice. Up to 25 fields per table are drawn; the rest are summed
+  up in a final row. The diagram is also saved alone as `er_diagram.mmd`, for mermaid.live or other tools.
+
+## Sections of data_dictionary.md
+
+A one-line summary (tables, fields, relationships, broken links, personal-data fields, % described),
+contents with working links, the table list, Relationships (diagram and list), **Data quality** (broken
+links, fields mostly empty, values that don't match the type, models without a table), **Personal data**,
+**Open questions** (inferred links to confirm, fields whose names don't explain them, like `flag2`), then
+one section per table with its primary key, what references it, and every field.
 
 ## descriptions.json
 
@@ -64,4 +98,6 @@ exports, links are inferred.
 - SQLite tables are profiled from their first 100,000 rows (row counts are exact).
 - Django models are read statically: fields created dynamically, abstract-model inheritance and
   third-party custom field classes are listed by class name without deeper detail.
-- The ER diagram shows the first 25 columns of each table.
+- The ER diagram shows up to 25 fields per table; big schemas get a key-fields-only diagram.
+- The HTML page draws the diagram with Mermaid from a CDN, so it needs an internet connection; the Markdown
+  version renders on GitHub without one.

@@ -18,7 +18,7 @@ npx skills add cmotwere/skills --skill data-dictionary
 Or copy this folder into `~/.claude/skills/data-dictionary/` (Claude Code), or zip it and upload it in claude.ai
 under Settings → Capabilities → Skills. Needs Python 3.9 or newer; no packages to install.
 
-Check it works on your machine: `python scripts/selftest.py` should print **29/29 checks passed**.
+Check it works on your machine: `python scripts/selftest.py` should print **43/43 checks passed**.
 
 ## Ask it
 
@@ -38,13 +38,19 @@ Check it works on your machine: `python scripts/selftest.py` should print **29/2
 ## What it finds that's easy to miss
 
 - **Broken links:** orders pointing at a customer who doesn't exist. SQLite doesn't enforce foreign keys by default, so this is common.
-- **Personal data:** names, emails, phones, addresses, dates of birth. Their values are kept out of the output unless you ask.
+- **Personal data**, by category: contact, identity, location, financial, government ID, online identifier and
+  special-category data like health. Found from field names *and* values, so a column called `contact` full of phone
+  numbers, or card numbers that pass the Luhn check, are caught. Values never reach the output unless you ask.
+- **Data-quality problems:** mostly-empty fields, values that don't fit the type, models never migrated.
+- **Open questions:** inferred links to confirm, and fields like `flag2` whose names don't explain them.
 - **Undocumented fields:** a descriptions file lets you, or Claude as clearly marked drafts, fill in what each field means. Descriptions survive regeneration.
 
 ## What you get
 
-`data_dictionary.md` (with a Mermaid ER diagram), `data_dictionary.html`, `data_dictionary.json` and
-`descriptions_template.json`. See real ones: [examples/data_dictionary.md](examples/data_dictionary.md) ·
+`data_dictionary.md`: a one-line summary, contents, an ER diagram that renders on GitHub (solid lines declared,
+dotted inferred, optional links shown as optional, broken links counted, personal fields marked), data quality,
+personal data, open questions, and every table with its primary key and what references it. Also
+`data_dictionary.html`, `data_dictionary.json`, `er_diagram.mmd` and `descriptions_template.json`. See real ones: [examples/data_dictionary.md](examples/data_dictionary.md) ·
 [examples/data_dictionary.html](examples/data_dictionary.html).
 
 ## What it never does

@@ -4,11 +4,17 @@
 For each table and field: type, nullability, keys, allowed values, ranges, missing-data rates,
 examples (masked for personal data) and relationships, declared or inferred from the data. Writes
 data_dictionary.md (with a Mermaid ER diagram), data_dictionary.html, data_dictionary.json and a
-descriptions template to fill in. Reads sources only; never modifies them.
+descriptions template to fill in, plus er_diagram.mmd. Reads sources only; never modifies them.
+
+Personal data is found from field names (by category: contact, identity, location, financial,
+government ID, online identifier, special category) and from values (emails, phone numbers, IP
+addresses, card numbers that pass the Luhn check, US SSNs, IBANs). Its values never reach the output
+unless --show-personal is given.
 
 Usage:
     python data_dictionary.py SOURCE [SOURCE ...] [--out DIR] [--title TEXT]
                               [--descriptions descriptions.json] [--show-personal] [--day-first]
+                              [--diagram auto|full|keys|none]
 
 SOURCE can be: a .csv file, a folder of .csv files, a .sqlite/.sqlite3/.db file, a Django project
 folder, or a models.py file. Give a Django project and its SQLite database together to get data
@@ -31,9 +37,44 @@ sys.path.insert(0, str(HERE))
 import profiler as pf  # noqa: E402
 
 SAMPLE_ROWS = 100_000
-PERSONAL_NAME_RX = re.compile(
-    r"(?i)(^|_)(e?mail|phone|mobile|tel|ssn|social_security|passport|national_id|dob|birth|address|street|"
-    r"postcode|zip|first_?name|last_?name|surname|full_?name|ip_?addr|salary|iban|card)($|_)")
+# Personal data by field name: (category, pattern). Checked in this order, so the most sensitive category wins.
+PII_NAME_RULES = [(cat, re.compile(r"(?i)(^|_)(" + rx + r")($|_)")) for cat, rx in [
+    ("special category", r"health|medical|diagnos\w*|disabilit\w*|religio\w*|ethnic\w*|race|sexual\w*|"
+                         r"sexual_orientation|biometric\w*|fingerprint|criminal\w*|conviction\w*|pregnan\w*|genetic\w*|"
+                         r"blood_type|allerg\w*|medication\w*"),
+    ("government ID", r"ssn|social_security\w*|passport\w*|national_id\w*|nin|tin|tax_id|tax_number|"
+                      r"driver_?s?_licen[cs]e\w*|licen[cs]e_number|id_number|nhs_number|voter_id|ghana_card\w*"),
+    ("financial", r"iban|account_number|acct_no|routing_number|sort_code|card_number|card_no|credit_card\w*|cc_number|"
+                  r"cvv|cvc|salary|wage|wages|income|bank_account\w*"),
+    ("contact", r"e?mail|email_address|phone|phone_number|mobile|mobile_number|tel|telephone|fax|whatsapp"),
+    ("identity", r"first_?name|last_?name|surname|full_?name|middle_name|maiden_name|given_name|family_name|"
+                 r"dob|date_of_birth|birth_?date|birthday|gender|sex|nationality|photo|avatar|signature"),
+    ("location", r"address|street|address_line_?\d?|postcode|post_code|postal_code|zip|zip_code|zipcode|"
+                 r"latitude|longitude|lat|lng|home_address"),
+    ("online identifier", r"ip|ip_?addr|ip_?address|device_id|mac_address|cookie_id|user_agent|session_id|"
+                          r"advertising_id"),
+]]
+# Names that describe a personal field without holding it: email_verified, phone_type, address_count, is_mobile.
+NOT_PII_NAME = re.compile(r"(?i)(_(verified|type|types|count|status|opt_?in|consent|confirmed|at|on|flag|valid|enabled|"
+                          r"sent|bounced|domain|format|provider|country|kind|changed|updated|hash|hashed|set)$)|"
+                          r"^(is|has|num|n|can|allow|send)_")
+PEOPLE_TABLE_RX = re.compile(r"(?i)(employee|customer|user|person|people|member|student|patient|staff|contact|"
+                             r"client|applicant|candidate|tenant|resident|guest|author|account|profile|donor)")
+PII_HANDLING = {
+    "special category": "Sensitive under most privacy laws (e.g. GDPR Art. 9): restrict access tightly and keep only with a clear legal basis.",
+    "government ID": "High risk if leaked: restrict access, consider masking or tokenising.",
+    "financial": "Restrict access; card numbers must not be stored in plain text (PCI DSS).",
+    "contact": "Personal data: limit who can export it; use for the purpose it was collected for.",
+    "identity": "Personal data: limit access and exports.",
+    "location": "Personal data when tied to a person; consider keeping only the area (city, region).",
+    "online identifier": "Personal data under GDPR and similar laws.",
+}
+COORD_RX = re.compile(r"(?i)(^|_)(latitude|longitude|lat|lng)($|_)")
+PHONE_RX = re.compile(r"^\+?[\d\s().-]{7,22}$")
+IPV4_RX = re.compile(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$")
+IPV6_RX = re.compile(r"^[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,7}$")
+SSN_RX = re.compile(r"^\d{3}-\d{2}-\d{4}$")
+IBAN_RX = re.compile(r"^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$")
 TYPE_LABEL = {"integer": "integer", "decimal": "decimal", "date": "date", "boolean": "boolean",
               "email": "text (email)", "category": "text (category)", "text": "text", "empty": "empty"}
 DJANGO_TYPES = {
@@ -49,23 +90,98 @@ DJANGO_TYPES = {
 }
 
 
-# ------------------------------------------------------------------ helpers
-PEOPLE_TABLE_RX = re.compile(r"(?i)(employee|customer|user|person|people|member|student|patient|staff|contact|"
-                             r"client|applicant|candidate|tenant|resident|guest|author|account|profile|donor)")
+# ------------------------------------------------------------------ personal data
+def personal_from_name(name: str, table: str = "", observed_type: str = ""):
+    """(category, reason) if the field name suggests personal data, else None."""
+    if observed_type == "boolean" or NOT_PII_NAME.search(name):
+        return None
+    for cat, rx in PII_NAME_RULES:
+        if rx.search(name):
+            if cat == "location" and COORD_RX.search(name) and not PEOPLE_TABLE_RX.search(table):
+                continue   # a store's or a depot's coordinates aren't about a person
+            return cat, "field name"
+    if name.lower() in ("name", "display_name", "username", "user_name", "nickname") and PEOPLE_TABLE_RX.search(table):
+        return "identity", "name field in a table about people"
+    return None
 
 
-def is_personal(name: str, ptype: str = "", table: str = "") -> bool:
-    if PERSONAL_NAME_RX.search(name) or ptype == "email":
-        return True
-    return name.lower() in ("name", "display_name", "username", "user_name") and bool(PEOPLE_TABLE_RX.search(table))
+def luhn_ok(digits: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch)
+        if i % 2:
+            d = d * 2 - 9 if d > 4 else d * 2
+        total += d
+    return total % 10 == 0
 
 
-def column_from_profile(prof: dict, show_personal: bool, table: str = "") -> dict:
+def personal_from_values(values):
+    """(category, reason) if at least 80% of a sample of values look like emails, phone numbers, IP addresses,
+    payment card numbers, US social security numbers or IBANs."""
+    sample = [str(v).strip() for v in list(values)[:500] if str(v).strip()]
+    if len(sample) < 3:
+        return None
+
+    def share(test):
+        return sum(1 for v in sample if test(v)) / len(sample)
+
+    def phone(v):
+        digits = re.sub(r"\D", "", v)
+        return bool(PHONE_RX.match(v)) and 7 <= len(digits) <= 15 and (v.startswith(("+", "0", "(")) or re.search(r"[\s.-]", v)) \
+            and not re.match(r"^\d{4}-\d{2}-\d{2}$", v)
+
+    def ip(v):
+        m = IPV4_RX.match(v)
+        return bool(m and all(int(x) <= 255 for x in m.groups())) or (":" in v and bool(IPV6_RX.match(v)) and v.count(":") >= 2)
+
+    def card(v):
+        d = re.sub(r"[\s-]", "", v)
+        return d.isdigit() and 13 <= len(d) <= 19 and luhn_ok(d)
+    checks = [("contact", "values look like email addresses", lambda v: bool(pf.EMAIL_RX.match(v))),
+              ("government ID", "values look like US social security numbers", lambda v: bool(SSN_RX.match(v))),
+              ("financial", "values look like payment card numbers (pass the Luhn check)", card),
+              ("financial", "values look like IBANs", lambda v: bool(IBAN_RX.match(v.replace(" ", "").upper()))),
+              ("online identifier", "values look like IP addresses", ip),
+              ("contact", "values look like phone numbers", phone)]
+    for cat, reason, test in checks:
+        s = share(test)
+        if s >= 0.8:
+            return cat, f"{reason} ({round(100 * s)}% of a sample)"
+    return None
+
+
+def mark_personal(col: dict, table: str, values=None, observed_type: str = ""):
+    hit = personal_from_name(col["name"], table, observed_type)
+    if not hit and observed_type == "email":
+        hit = ("contact", "values are email addresses")
+    if not hit and values and observed_type not in ("boolean", "date", "decimal"):
+        hit = personal_from_values(values)
+    col["personal"] = bool(hit)
+    if hit:
+        col["personal_category"], col["personal_reason"] = hit
+    return col
+
+
+def hide_personal(col: dict):
+    """Keep personal values out of every output: only the count of distinct values stays."""
+    if not col.get("personal"):
+        return col
+    shown = [k for k in ("examples", "allowed_values", "observed_values", "range") if col.get(k)]
+    for k in shown:
+        col.pop(k, None)
+    if shown or col.get("distinct") is not None:
+        col["notes"] = f"Values hidden: personal data ({col.get('distinct', '?')} distinct)"
+    return col
+
+
+def is_personal(name: str, ptype: str = "", table: str = "") -> bool:   # kept for callers of the old helper
+    return bool(personal_from_name(name, table, ptype) or ptype == "email")
+
+
+def column_from_profile(prof: dict, show_personal: bool, table: str = "", values=None) -> dict:
     t = prof.get("type", "empty")
     col = {"name": prof["name"], "type": TYPE_LABEL.get(t, t), "missing_pct": prof.get("missing_pct", 0),
            "nullable": prof.get("missing", 0) > 0}
-    personal = is_personal(prof["name"], t, table)
-    col["personal"] = personal
     if t in ("integer", "decimal"):
         col["range"] = [prof.get("min"), prof.get("max")]
         if prof.get("percent"):
@@ -73,9 +189,7 @@ def column_from_profile(prof: dict, show_personal: bool, table: str = "") -> dic
     if t == "date":
         col["range"] = [prof.get("min"), prof.get("max")]
         col["format"] = prof.get("date_format")
-    if prof.get("top") and personal and not show_personal:
-        col["notes"] = f"Values hidden: likely personal data ({prof.get('unique', '?')} distinct)"
-    elif prof.get("top"):
+    if prof.get("top"):
         vals = [x["value"] for x in prof["top"]]
         if t == "category" and prof.get("unique", 99) <= 15:
             col["allowed_values"] = sorted(vals)
@@ -86,9 +200,16 @@ def column_from_profile(prof: dict, show_personal: bool, table: str = "") -> dic
         col["distinct"] = prof["unique"]
     if prof.get("likely_key"):
         col["key"] = "PK (inferred)"
+    mark_personal(col, table, values, t)
+    if not show_personal:
+        hide_personal(col)
     if prof.get("bad_count"):
         col["notes"] = ((col.get("notes", "") + "; ") if col.get("notes") else "") + \
             f"{prof['bad_count']} value(s) don't match the type"
+    if prof.get("missing_pct", 0) >= 50 and t != "empty":
+        col["quality"] = f"missing in {prof['missing_pct']}% of rows"
+    if prof.get("bad_count"):
+        col.setdefault("quality", f"{prof['bad_count']} value(s) don't match the type")
     return col
 
 
@@ -100,10 +221,9 @@ def load_csv(path: Path, show_personal: bool, day_first: bool):
         return None, {}
     cols, values = [], {}
     for j, cp in enumerate(prof["column_profiles"]):
-        cols.append(column_from_profile(cp, show_personal, path.stem))
-        values[cp["name"]] = {norm[i][j].strip() for i in range(len(norm)) if not pf.is_missing(norm[i][j])}
-        if cp.get("type") in ("integer", "decimal"):
-            values[cp["name"]] = {normalise_key(v) for v in values[cp["name"]]}
+        raw = {norm[i][j].strip() for i in range(len(norm)) if not pf.is_missing(norm[i][j])}
+        cols.append(column_from_profile(cp, show_personal, path.stem, raw))
+        values[cp["name"]] = {normalise_key(v) for v in raw} if cp.get("type") in ("integer", "decimal") else raw
     table = {"name": path.stem, "source": path.name, "kind": "csv", "row_count": prof["rows"], "columns": cols,
              "encoding": prof["encoding"], "delimiter": prof["delimiter"]}
     return table, values
@@ -141,7 +261,7 @@ def load_sqlite(path: Path, show_personal: bool, day_first: bool):
             name = c[1]
             raw = [("" if r[ci] is None else str(r[ci])) for r in rows]
             prof, _ = pf.profile_column(name, list(enumerate(raw)), day_first, len(raw))
-            col = column_from_profile(prof, show_personal, t)
+            col = column_from_profile(prof, show_personal, t, {v for v in raw if v != ""})
             col["declared_type"] = c[2] or ""
             col["nullable"] = not c[3] and not c[5]
             if c[4] is not None:
@@ -251,14 +371,16 @@ def load_django(path: Path):
                     continue
                 fname = item.targets[0].id
                 col = {"name": fname, "type": DJANGO_TYPES.get(ftype, ftype), "declared_type": ftype,
-                       "nullable": literal(kw(call, "null")) is True,
-                       "personal": is_personal(fname, "", node.name)}
+                       "nullable": literal(kw(call, "null")) is True}
+                mark_personal(col, node.name, None, "boolean" if ftype in ("BooleanField", "NullBooleanField") else "")
+                if ftype == "GenericIPAddressField" and not col["personal"]:
+                    col.update(personal=True, personal_category="online identifier", personal_reason="IP address field")
                 if literal(kw(call, "primary_key")) is True or ftype.endswith("AutoField"):
                     col["key"], has_pk = "PK", True
                 elif literal(kw(call, "unique")) is True:
                     col["key"] = "unique"
-                if ftype == "EmailField":
-                    col["personal"] = True
+                if ftype == "EmailField" and not col["personal"]:
+                    col.update(personal=True, personal_category="contact", personal_reason="EmailField")
                 ml = literal(kw(call, "max_length"))
                 if ml:
                     col["max_length"] = ml
@@ -436,9 +558,14 @@ def merge_django_data(dj_tables, sq_tables, show_personal=False):
             for k in ("missing_pct", "range", "distinct"):
                 if k in s:
                     c[k] = s[k]
+            if s.get("personal") and not c.get("personal"):   # the data shows what the name didn't (phones in 'contact')
+                c.update(personal=True, personal_category=s.get("personal_category"),
+                         personal_reason=s.get("personal_reason"))
+            if s.get("quality"):
+                c["quality"] = s["quality"]
             if c.get("personal") and not show_personal:
                 if s.get("distinct") is not None or s.get("examples"):
-                    c["notes"] = f"Values hidden: likely personal data ({s.get('distinct', '?')} distinct)"
+                    c["notes"] = f"Values hidden: personal data ({s.get('distinct', '?')} distinct)"
                 continue
             if "examples" in s:
                 c["examples"] = s["examples"]
@@ -478,30 +605,65 @@ def template(tables):
 
 
 # ------------------------------------------------------------------ output
-def mermaid(tables, rels):
-    def ident(s):
-        return re.sub(r"\W", "_", s).upper() or "T"
+def gh_anchor(s: str) -> str:
+    """The anchor GitHub gives a heading: lower case, spaces to hyphens, punctuation other than - and _ dropped."""
+    return re.sub(r"[^\w\- ]", "", s.lower()).replace(" ", "-")
 
+
+def m_ident(s):
+    return re.sub(r"\W", "_", s).upper() or "T"
+
+
+def diagram_mode(tables, mode):
+    if mode != "auto":
+        return mode
+    return "full" if len(tables) <= 10 and sum(len(t["columns"]) for t in tables) <= 120 else "keys"
+
+
+def mermaid(tables, rels, mode="full"):
+    """Mermaid ER diagram. Solid lines are declared links, dotted lines inferred ones; a nullable foreign key is
+    drawn as optional (zero or one parent). Personal-data fields carry a "PII" comment."""
     def ty(c):
         return re.sub(r"\W+", "_", (c.get("type") or "text").split(" ")[0]) or "text"
     lines = ["erDiagram"]
     fk_cols = {(r["from_table"], r["from_column"]) for r in rels}
     for t in tables:
-        lines.append(f"    {ident(t['name'])} {{")
-        for c in t["columns"][:25]:
-            tag = " PK" if (c.get("key") or "").startswith("PK") else (" FK" if (t["name"], c["name"]) in fk_cols else
-                                                                        (" UK" if (c.get("key") or "").startswith("unique") else ""))
-            lines.append(f"        {ty(c)} {re.sub(r'[^A-Za-z0-9_]', '_', c['name'])}{tag}")
-        if len(t["columns"]) > 25:
-            lines.append(f"        more {len(t['columns']) - 25}_more_columns")
+        lines.append(f"    {m_ident(t['name'])} {{")
+        shown = 0
+        for c in t["columns"]:
+            key = c.get("key") or ""
+            tags = []
+            if key.startswith("PK"):
+                tags.append("PK")
+            if (t["name"], c["name"]) in fk_cols:
+                tags.append("FK")
+            if key.startswith("unique") and "PK" not in tags:
+                tags.append("UK")
+            if mode == "keys" and not tags:
+                continue
+            if shown >= 25:
+                continue
+            shown += 1
+            comment = f' "PII: {c.get("personal_category", "personal")}"' if c.get("personal") else ""
+            lines.append(f"        {ty(c)} {re.sub(r'[^A-Za-z0-9_]', '_', c['name'])}"
+                         f"{' ' + ', '.join(tags) if tags else ''}{comment}")
+        hidden = len(t["columns"]) - shown
+        if hidden:
+            lines.append(f'        etc more_fields "{hidden} more, listed in the table"')   # a name can't start with a digit
         lines.append("    }")
     names = {t["name"] for t in tables}
+    cols = {(t["name"], c["name"]): c for t in tables for c in t["columns"]}
     for r in rels:
         if r["to_table"] not in names:
             continue
-        card = {"one-to-one": "||--||", "many-to-many": "}o--o{"}.get(r.get("cardinality"), "}o--||")
-        label = r["from_column"] + (" (inferred)" if r["kind"] == "inferred" else "")
-        lines.append(f'    {ident(r["from_table"])} {card} {ident(r["to_table"])} : "{label}"')
+        line = ".." if r["kind"] == "inferred" else "--"
+        nullable = (cols.get((r["from_table"], r["from_column"])) or {}).get("nullable")
+        parent = "o|" if nullable else "||"
+        card = {"one-to-one": f"|o{line}{parent}", "many-to-many": f"}}o{line}o{{"}.get(
+            r.get("cardinality"), f"}}o{line}{parent}")
+        label = r["from_column"] + (" (inferred)" if r["kind"] == "inferred" else "") + \
+            (f", {r['orphans']} broken" if r.get("orphans") else "")
+        lines.append(f'    {m_ident(r["from_table"])} {card} {m_ident(r["to_table"])} : "{label}"')
     return "\n".join(lines)
 
 
@@ -528,27 +690,103 @@ def col_rows(c):
         det.append(f"Format {c['format']}")
     if c.get("examples") and not c.get("allowed_values") and not c.get("observed_values"):
         det.append("e.g. " + ", ".join(map(str, c["examples"])))
+    if c.get("personal"):
+        det.append(f"Personal data: {c.get('personal_category', '')}")
     if c.get("notes"):
         det.append(c["notes"])
     return det
 
 
-def write_outputs(doc, out: Path):
+CRYPTIC = re.compile(r"(?i)^(flag|code|type|misc|data|value|val|tmp|temp|field|col|ref|extra|other|info|stat|amt|qty_?\d|"
+                     r"x|y|z|f\d*|c\d*)\d*$|\d$")
+
+
+def summarise(doc):
+    """Counts and lists shared by the Markdown and HTML outputs and the JSON summary."""
+    tables, rels = doc["tables"], doc["relationships"]
+    fields = [(t, c) for t in tables for c in t["columns"]]
+    described = sum(1 for _, c in fields if c.get("description") and not c.get("description_draft"))
+    drafts = sum(1 for _, c in fields if c.get("description") and c.get("description_draft"))
+    incoming = {}
+    for r in rels:
+        incoming.setdefault(r["to_table"], []).append(f"{r['from_table']}.{r['from_column']}")
+    quality = []
+    for r in rels:
+        if r.get("orphans"):
+            quality.append(f"`{r['from_table']}.{r['from_column']}`: {r['orphans']} value(s) point at rows that don't exist in "
+                           f"`{r['to_table']}` (e.g. {', '.join(map(str, r.get('orphan_examples', [])[:3]))}).")
+    for t, c in fields:
+        if c.get("quality"):
+            quality.append(f"`{t['name']}.{c['name']}`: {c['quality']}.")
+        if c.get("notes", "").startswith("column not found"):
+            quality.append(f"`{t['name']}.{c['name']}`: in the models but not in the database (migration not applied?).")
+    for t in tables:
+        if t.get("data") == "no matching table in the database":
+            quality.append(f"`{t['name']}`: model has no table in the database (migration not applied?).")
+    inferred = [r for r in rels if r["kind"] == "inferred"]
+    questions = [f"{t['name']}.{c['name']}" for t, c in fields if not c.get("description") and CRYPTIC.search(c["name"])
+                 and not (c.get("key") or "").startswith("PK")]
+    return {"tables": len(tables), "fields": len(fields), "relationships": len(rels), "inferred": len(inferred),
+            "broken": sum(1 for r in rels if r.get("orphans")),
+            "personal": [(t["name"], c) for t, c in fields if c.get("personal")],
+            "described": described, "drafts": drafts,
+            "documented_pct": round(100 * described / len(fields)) if fields else 0,
+            "incoming": incoming, "quality": quality, "questions": questions, "inferred_rels": inferred}
+
+
+def write_outputs(doc, out: Path, diagram="auto"):
     out.mkdir(parents=True, exist_ok=True)
+    s = summarise(doc)
+    mode = diagram_mode(doc["tables"], diagram)
+    er = mermaid(doc["tables"], doc["relationships"], mode) if doc["relationships"] and mode != "none" else ""
+    doc["summary"] = {k: v for k, v in s.items() if k in ("tables", "fields", "relationships", "inferred", "broken",
+                                                            "described", "drafts", "documented_pct")}
     (out / "data_dictionary.json").write_text(json.dumps(doc, indent=2, default=str), encoding="utf-8")
-    md = [f"# {doc['title']}", "", f"Generated {doc['generated']} from: {', '.join(doc['sources'])}", ""]
-    md += ["| Table | Rows | Fields | Description |", "|---|---|---|---|"]
+    if er:
+        (out / "er_diagram.mmd").write_text(er + "\n", encoding="utf-8")
+
+    glance = (f"{s['tables']} tables · {s['fields']} fields · {s['relationships']} relationships"
+              + (f" ({s['inferred']} inferred)" if s["inferred"] else "")
+              + f" · {s['broken']} broken link(s) · {len(s['personal'])} personal-data field(s) · "
+              f"{s['documented_pct']}% of fields described" + (f" (+{s['drafts']} drafts)" if s["drafts"] else ""))
+    md = [f"# {doc['title']}", "", f"Generated {doc['generated']} from: {', '.join(doc['sources'])}", "",
+          f"**{glance}**", "", "## Contents", ""]
+    md += [f"- [{t['name']}](#{gh_anchor(t['name'])})" + (f": {desc_md(t)}" if t.get("description") else "")
+           for t in doc["tables"]]
+    for title in (["Relationships"] if doc["relationships"] else []) + (["Data quality"] if s["quality"] else []) + \
+            (["Personal data"] if s["personal"] else []) + (["Open questions"] if s["questions"] or s["inferred"] else []):
+        md.append(f"- [{title}](#{gh_anchor(title)})")
+    md += ["", "| Table | Rows | Fields | Description |", "|---|---|---|---|"]
     for t in doc["tables"]:
         rc = f"{t['row_count']:,}" if isinstance(t.get("row_count"), int) else "–"
-        md.append(f"| [{t['name']}](#{re.sub(r'[^a-z0-9-]', '', t['name'].lower().replace(' ', '-'))}) | {rc} | "
-                  f"{len(t['columns'])} | {desc_md(t)} |")
+        md.append(f"| [{t['name']}](#{gh_anchor(t['name'])}) | {rc} | {len(t['columns'])} | {desc_md(t)} |")
     if doc["relationships"]:
-        md += ["", "## Relationships", "", "```mermaid", mermaid(doc["tables"], doc["relationships"]), "```", ""]
+        md += ["", "## Relationships", ""]
+        if er:
+            md += ["```mermaid", er, "```", "",
+                   "Solid lines are declared foreign keys, dotted lines are inferred from the data. "
+                   + ("Only key fields are drawn; see each table for the rest. " if mode == "keys" else "")
+                   + "Fields marked PII hold personal data.", ""]
         for r in doc["relationships"]:
             md.append(f"- `{r['from_table']}.{r['from_column']}` → `{r['to_table']}.{r['to_column']}` "
                       f"({r.get('cardinality', 'many-to-one')}, {r['kind']}"
                       + (f", {r['match_pct']}% of values match" if "match_pct" in r else "")
                       + (f", {r['orphans']} value(s) with no match, e.g. {', '.join(map(str, r.get('orphan_examples', [])[:3]))}" if r.get("orphans") else "") + ")")
+    if s["quality"]:
+        md += ["", "## Data quality", ""] + [f"- {q}" for q in s["quality"]]
+    if s["personal"]:
+        md += ["", "## Personal data", "",
+               "Values of these fields are kept out of this document" + (" (shown, because it was run with --show-personal)."
+                                                                         if doc.get("show_personal") else "."), "",
+               "| Field | Category | Why it was flagged | Handling |", "|---|---|---|---|"]
+        md += [f"| `{tn}.{c['name']}` | {c.get('personal_category', '')} | {c.get('personal_reason', '')} | "
+               f"{PII_HANDLING.get(c.get('personal_category', ''), '')} |" for tn, c in s["personal"]]
+        md += ["", "Flagged from field names and value patterns; review the list. Not legal advice."]
+    if s["questions"] or s["inferred_rels"]:
+        md += ["", "## Open questions", ""]
+        md += [f"- Is `{r['from_table']}.{r['from_column']}` really a link to `{r['to_table']}.{r['to_column']}`? "
+               f"(inferred from names and a {r['match_pct']}% value match)" for r in s["inferred_rels"]]
+        md += [f"- What does `{q}` mean? The name doesn't say." for q in s["questions"]]
     for t in doc["tables"]:
         md += ["", f"## {t['name']}", ""]
         meta = [f"Source: `{t['source']}`"]
@@ -556,7 +794,12 @@ def write_outputs(doc, out: Path):
             meta.append(f"Model: `{t['model']}`")
         if isinstance(t.get("row_count"), int):
             meta.append(f"Rows: {t['row_count']:,}" + (f" (profiled {t['sampled_rows']:,})" if t.get("sampled_rows", t["row_count"]) < t["row_count"] else ""))
+        pk = [c["name"] for c in t["columns"] if (c.get("key") or "").startswith("PK")]
+        if pk:
+            meta.append("Primary key: " + ", ".join(f"`{x}`" for x in pk))
         md += [" · ".join(meta), ""]
+        if s["incoming"].get(t["name"]):
+            md += ["Referenced by: " + ", ".join(f"`{x}`" for x in s["incoming"][t["name"]]), ""]
         if t.get("description"):
             md += [desc_md(t), ""]
         md += ["| Field | Type | Key | Nullable | Missing | Description | Details |", "|---|---|---|---|---|---|---|"]
@@ -567,12 +810,13 @@ def write_outputs(doc, out: Path):
             flag = " 🔒" if c.get("personal") else ""
             md.append(f"| `{c['name']}`{flag} | {c.get('type', '')} | {c.get('key', '')} | {'yes' if c.get('nullable') else 'no'} | "
                       f"{miss} | {desc_md(c)} | {'; '.join(col_rows(c)).replace('|', '/')} |")
-    md += ["", "---", "🔒 = likely personal data; values are hidden unless run with --show-personal. Descriptions marked *(draft)* have not been reviewed.",
+    md += ["", "---", "🔒 = personal data; values are hidden unless run with --show-personal. Descriptions marked *(draft)* have not been reviewed.",
            "Types, ranges and missing rates are computed from the data; descriptions come from the source code "
            "or the descriptions file."]
     (out / "data_dictionary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    write_html(doc, out)
+    write_html(doc, out, s, er, mode)
     (out / "descriptions_template.json").write_text(json.dumps(template(doc["tables"]), indent=2), encoding="utf-8")
+    return s
 
 
 def desc_md(o):
@@ -580,16 +824,27 @@ def desc_md(o):
     return (d + " *(draft)*") if d and o.get("description_draft") else d
 
 
-def write_html(doc, out: Path):
+def write_html(doc, out: Path, s, er, mode):
     e = html.escape
-    css = ("body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:1100px;margin:32px auto;padding:0 16px;color:#111827}"
-           "h1{font-size:26px}h2{font-size:19px;margin-top:36px;border-bottom:1px solid #e5e7eb;padding-bottom:6px}"
+    css = ("body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:1100px;margin:32px auto;padding:0 16px;color:#111827;"
+           "line-height:1.5}h1{font-size:26px;margin-bottom:4px}"
+           "h2{font-size:19px;margin-top:36px;border-bottom:1px solid #e5e7eb;padding-bottom:6px}"
            ".meta{color:#6b7280;font-size:13px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}"
            "th{background:#f9fafb;text-align:left}td,th{border:1px solid #e5e7eb;padding:6px 8px;vertical-align:top}"
            "code{background:#f3f4f6;padding:1px 4px;border-radius:4px}.draft{color:#b45309;font-style:italic}"
-           ".pii{color:#b91c1c}.key{font-weight:600}")
-    h = [f"<!doctype html><html><head><meta charset='utf-8'><title>{e(doc['title'])}</title><style>{css}</style></head><body>",
+           ".pii{color:#b91c1c}.key{font-weight:600}.cards{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}"
+           ".card{border:1px solid #e5e7eb;border-radius:8px;padding:8px 14px;min-width:110px}.card b{display:block;font-size:20px}"
+           ".warn{color:#b45309}.bad{color:#b91c1c}.er{overflow-x:auto;border:1px solid #e5e7eb;border-radius:8px;padding:8px}"
+           "@media print{.er{break-inside:avoid}table{break-inside:auto}tr{break-inside:avoid}}")
+    h = [f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+         f"<title>{e(doc['title'])}</title><style>{css}</style></head><body>",
          f"<h1>{e(doc['title'])}</h1><div class='meta'>Generated {e(doc['generated'])} from {e(', '.join(doc['sources']))}</div>",
+         "<div class='cards'>"
+         f"<div class='card'><b>{s['tables']}</b>tables</div><div class='card'><b>{s['fields']}</b>fields</div>"
+         f"<div class='card'><b>{s['relationships']}</b>relationships</div>"
+         f"<div class='card{' bad' if s['broken'] else ''}'><b>{s['broken']}</b>broken links</div>"
+         f"<div class='card'><b>{len(s['personal'])}</b>personal-data fields</div>"
+         f"<div class='card'><b>{s['documented_pct']}%</b>described</div></div>",
          "<table><tr><th>Table</th><th>Rows</th><th>Fields</th><th>Description</th></tr>"]
     for t in doc["tables"]:
         rc = f"{t['row_count']:,}" if isinstance(t.get("row_count"), int) else "–"
@@ -597,28 +852,58 @@ def write_html(doc, out: Path):
                  f"<td>{desc_html(t)}</td></tr>")
     h.append("</table>")
     if doc["relationships"]:
-        h.append("<h2>Relationships</h2><pre class='mermaid'>" + e(mermaid(doc["tables"], doc["relationships"])) + "</pre><ul>")
+        h.append("<h2>Relationships</h2>")
+        if er:
+            h.append("<div class='er'><pre class='mermaid'>" + e(er) + "</pre></div><div class='meta'>Solid lines: declared "
+                     "foreign keys. Dotted: inferred from the data."
+                     + (" Only key fields are drawn." if mode == "keys" else "") + " The diagram needs an internet connection "
+                     "to draw; the same source is in er_diagram.mmd.</div>")
+        h.append("<ul>")
         for r in doc["relationships"]:
             h.append(f"<li><code>{e(r['from_table'])}.{e(r['from_column'])}</code> → <code>{e(r['to_table'])}.{e(r['to_column'])}</code> "
                      f"<span class='meta'>{e(r.get('cardinality', 'many-to-one'))}, {e(r['kind'])}"
-                     + (f", {r['match_pct']}% match" if "match_pct" in r else "") + "</span></li>")
-        h.append("</ul><script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';"
-                 "mermaid.initialize({startOnLoad:true});</script>")
+                     + (f", {r['match_pct']}% match" if "match_pct" in r else "") + "</span>"
+                     + (f" <span class='bad'>{r['orphans']} broken (e.g. {e(', '.join(map(str, r.get('orphan_examples', [])[:3])))})</span>"
+                        if r.get("orphans") else "") + "</li>")
+        h.append("</ul>")
+        if er:
+            h.append("<script type='module'>import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';"
+                     "mermaid.initialize({startOnLoad:true,er:{useMaxWidth:false}});</script>")
+    code_md = re.compile(r"`([^`]+)`")
+    if s["quality"]:
+        as_code = lambda q: code_md.sub(lambda m: "<code>" + m.group(1) + "</code>", e(q))  # noqa: E731
+        h += ["<h2>Data quality</h2><ul>"] + ["<li>" + as_code(q) + "</li>" for q in s["quality"]] + ["</ul>"]
+    if s["personal"]:
+        h.append("<h2>Personal data</h2><table><tr><th>Field</th><th>Category</th><th>Why it was flagged</th><th>Handling</th></tr>")
+        h += [f"<tr><td><code>{e(tn)}.{e(c['name'])}</code></td><td>{e(c.get('personal_category', ''))}</td>"
+              f"<td>{e(c.get('personal_reason', ''))}</td><td>{e(PII_HANDLING.get(c.get('personal_category', ''), ''))}</td></tr>"
+              for tn, c in s["personal"]]
+        h.append("</table><div class='meta'>Flagged from field names and value patterns; review the list. Not legal advice.</div>")
+    if s["questions"] or s["inferred_rels"]:
+        h.append("<h2>Open questions</h2><ul>")
+        h += [f"<li>Is <code>{e(r['from_table'])}.{e(r['from_column'])}</code> really a link to <code>{e(r['to_table'])}."
+              f"{e(r['to_column'])}</code>? <span class='meta'>(inferred, {r['match_pct']}% match)</span></li>" for r in s["inferred_rels"]]
+        h += [f"<li>What does <code>{e(q)}</code> mean?</li>" for q in s["questions"]]
+        h.append("</ul>")
     for t in doc["tables"]:
+        pk = [c["name"] for c in t["columns"] if (c.get("key") or "").startswith("PK")]
         h.append(f"<h2 id='t-{e(t['name'])}'>{e(t['name'])}</h2><div class='meta'>Source <code>{e(t['source'])}</code>"
                  + (f" · model <code>{e(t['model'])}</code>" if t.get("model") else "")
-                 + (f" · {t['row_count']:,} rows" if isinstance(t.get("row_count"), int) else "") + "</div>")
+                 + (f" · {t['row_count']:,} rows" if isinstance(t.get("row_count"), int) else "")
+                 + (f" · primary key <code>{e(', '.join(pk))}</code>" if pk else "") + "</div>")
+        if s["incoming"].get(t["name"]):
+            h.append("<div class='meta'>Referenced by " + ", ".join(f"<code>{e(x)}</code>" for x in s["incoming"][t["name"]]) + "</div>")
         if t.get("description"):
             h.append(f"<p>{desc_html(t)}</p>")
         h.append("<table><tr><th>Field</th><th>Type</th><th>Key</th><th>Nullable</th><th>Missing</th><th>Description</th><th>Details</th></tr>")
         for c in t["columns"]:
-            lock = ' <span class="pii" title="likely personal data">🔒</span>' if c.get("personal") else ""
+            lock = ' <span class="pii" title="personal data">🔒</span>' if c.get("personal") else ""
             h.append(f"<tr><td><code>{e(c['name'])}</code>{lock}</td>"
                      f"<td>{e(str(c.get('type', '')))}</td><td class='key'>{e(str(c.get('key', '')))}</td>"
                      f"<td>{'yes' if c.get('nullable') else 'no'}</td><td>{e(str(c['missing_pct']) + '%') if 'missing_pct' in c else '–'}</td>"
                      f"<td>{desc_html(c)}</td><td>{e('; '.join(col_rows(c)))}</td></tr>")
         h.append("</table>")
-    h.append("<p class='meta'>🔒 likely personal data (values hidden). <span class='draft'>Italic</span> descriptions are drafts. "
+    h.append("<p class='meta'>🔒 personal data (values hidden). <span class='draft'>Italic</span> descriptions are drafts. "
              "Generated by the data-dictionary skill.</p></body></html>")
     (out / "data_dictionary.html").write_text("".join(h), encoding="utf-8")
 
@@ -653,6 +938,8 @@ def main(argv=None) -> int:
     ap.add_argument("--descriptions", default=None)
     ap.add_argument("--show-personal", action="store_true", help="show real example values for personal-data fields")
     ap.add_argument("--day-first", action="store_true")
+    ap.add_argument("--diagram", choices=["auto", "full", "keys", "none"], default="auto",
+                    help="ER diagram: every field, key fields only (big schemas), or none. auto picks by size")
     a = ap.parse_args(argv)
 
     csv_tables, csv_values, sq_tables, sq_values, sq_rels, dj_tables, dj_rels, srcs, errors = [], {}, [], {}, [], [], [], [], []
@@ -702,15 +989,19 @@ def main(argv=None) -> int:
     n_desc = apply_descriptions(tables, Path(a.descriptions) if a.descriptions else None)
     title = a.title or ("Data dictionary: " + ", ".join(srcs))
     doc = {"title": title, "generated": date.today().isoformat(), "sources": srcs, "tables": tables,
-           "relationships": rels}
+           "relationships": rels, "show_personal": a.show_personal}
     out = Path(a.out)
-    write_outputs(doc, out)
+    s = write_outputs(doc, out, a.diagram)
     missing_desc = sum(1 for t in tables for c in t["columns"] if not c.get("description"))
     print(json.dumps({
         "ok": True, "out": str(out), "tables": [{"name": t["name"], "rows": t.get("row_count"), "fields": len(t["columns"])} for t in tables],
         "relationships": [f"{r['from_table']}.{r['from_column']} -> {r['to_table']}.{r['to_column']} ({r['kind']}"
                           + (f", {r['match_pct']}%" if "match_pct" in r else "") + ")" for r in rels],
-        "personal_data_fields": [f"{t['name']}.{c['name']}" for t in tables for c in t["columns"] if c.get("personal")],
+        "personal_data_fields": [f"{t['name']}.{c['name']} ({c.get('personal_category', 'personal')})"
+                                 for t in tables for c in t["columns"] if c.get("personal")],
+        "data_quality": [q.replace("`", "") for q in s["quality"]][:10],
+        "open_questions": len(s["questions"]) + len(s["inferred_rels"]),
+        "documented_pct": s["documented_pct"],
         "broken_links": [f"{r['from_table']}.{r['from_column']}: {r['orphans']} value(s) not found in {r['to_table']}.{r['to_column']} "
                          f"(e.g. {', '.join(map(str, r.get('orphan_examples', [])[:3]))})" for r in rels if r.get("orphans")],
         "fields_without_description": missing_desc, "descriptions_applied": n_desc, "errors": errors,

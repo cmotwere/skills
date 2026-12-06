@@ -1,6 +1,6 @@
 ---
 name: data-dictionary
-description: Write a data dictionary for CSV files, a SQLite database or a Django project's models, or Django models together with their database. Documents every table and field (type, keys, nullability, allowed values, ranges, missing-data rates, examples), finds relationships (declared foreign keys, plus links inferred from the data with match rates), flags broken links such as orders pointing at customers that don't exist, marks personal-data fields and hides their values, and draws a Mermaid ER diagram. Outputs Markdown, HTML and JSON, with a descriptions file to fill in and merge. Use when asked to document a dataset or database, explain what the fields mean, make a data dictionary or ER diagram, or onboard someone to a data model.
+description: Write a data dictionary for CSV files, a SQLite database or a Django project's models, or Django models together with their database. Documents every table and field (type, keys, nullability, allowed values, ranges, missing-data rates, examples), finds relationships (declared foreign keys, plus links inferred from the data with match rates), flags broken links such as orders pointing at customers that don't exist, finds personal data from field names and values (emails, phones, IP addresses, card numbers, national IDs, health fields) with a category for each and hides their values, and draws a Mermaid ER diagram with declared and inferred links. Adds data-quality notes and open questions. Outputs Markdown, HTML and JSON, with a descriptions file to fill in and merge. Use when asked to document a dataset or database, explain what the fields mean, make a data dictionary or ER diagram, or onboard someone to a data model.
 ---
 
 # Data dictionary
@@ -11,7 +11,7 @@ and relationships come from the data and the code. Descriptions come from the so
 marked as drafts. Sources are never modified.
 
 Script: `scripts/data_dictionary.py` (Python 3.9+ standard library only). First time on a machine? Run
-`python scripts/selftest.py`, which should print 29/29 checks passed.
+`python scripts/selftest.py`, which should print 43/43 checks passed.
 
 ## 1. Generate
 
@@ -27,10 +27,13 @@ python scripts/data_dictionary.py SOURCE [SOURCE ...] --out path/to/dictionary -
 | Django project **and** its SQLite file | both: model definitions plus real row counts, missing rates and observed values |
 
 Options: `--descriptions file.json` merges written descriptions; `--show-personal` shows real values for
-personal-data fields (default: hidden); `--day-first` for day/month dates.
+personal-data fields (default: hidden); `--day-first` for day/month dates; `--diagram keys` draws only key
+fields (automatic for big schemas), `--diagram none` skips the diagram.
 
 Outputs in `--out`: `data_dictionary.md` (renders on GitHub, including the ER diagram),
-`data_dictionary.html` (shareable page), `data_dictionary.json`, and `descriptions_template.json`.
+`data_dictionary.html` (shareable page), `data_dictionary.json`, `er_diagram.mmd` and
+`descriptions_template.json`. The Markdown opens with a one-line summary and has Data quality, Personal
+data and Open questions sections before the tables.
 
 ## 2. Report what matters
 
@@ -41,8 +44,11 @@ From the JSON summary, tell the person:
   keys by default, so they're common. Give the examples.
 - **Inferred links** are guesses from names and matching values. Say so, with the match rate, and ask
   the person to confirm them.
-- **Personal-data fields** found, and that their values were kept out of the output.
-- How many fields still have **no description**.
+- **Personal-data fields** found, by category (`personal_data_fields`), and that their values were kept out
+  of the output. Flag special-category and government-ID fields first: they carry the most risk.
+- **`data_quality`**: mostly-empty fields, values that don't match the type, models without tables.
+- How many fields still have **no description** (`documented_pct`), and the **open questions**: inferred links
+  to confirm and fields whose names don't explain them. Ask the person about those rather than guessing.
 
 ## 3. Descriptions: draft, then confirm
 

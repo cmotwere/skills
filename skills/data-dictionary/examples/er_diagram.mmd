@@ -1,0 +1,27 @@
+erDiagram
+    CUSTOMERS {
+        integer customer_id PK
+        text first_name "PII: identity"
+        text last_name "PII: identity"
+        text email UK "PII: contact"
+        text city
+        date signup_date
+        text loyalty_tier
+    }
+    ORDERS {
+        integer order_id PK
+        integer customer_id FK
+        text product_id FK
+        integer quantity
+        date order_date
+        text status
+        integer discount_pct
+    }
+    PRODUCTS {
+        text product_id PK
+        text name
+        text category
+        decimal unit_price
+    }
+    ORDERS }o..|| CUSTOMERS : "customer_id (inferred), 1 broken"
+    ORDERS }o..|| PRODUCTS : "product_id (inferred)"

@@ -19,7 +19,7 @@ with its own self-test.
 |---|---|---|---|
 | [**repo-launch-check**](skills/repo-launch-check) | Anyone about to make a repo public or share it with recruiters | *"Is this repo safe to make public?"* | READY / NOT READY verdict: 39 kinds of leaked keys (incl. git history), committed `.env` and databases, README and license gaps; runs in CI |
 | [**csv-insights**](skills/csv-insights) | Analysts handed a messy export | *"What's wrong with this CSV?"* | Data-quality report with charts, suggested fixes, correlations and trends, a cleaned copy and a log of every change |
-| [**data-dictionary**](skills/data-dictionary) | Documenting a dataset, database or Django app | *"Document this database."* | Field-by-field dictionary, ER diagram, broken links, personal data flagged |
+| [**data-dictionary**](skills/data-dictionary) | Documenting a dataset, database or Django app | *"Document this database."* | Field-by-field dictionary, ER diagram, broken links, data-quality notes, personal data found by name and value |
 | [**django-security-review**](skills/django-security-review) | Django developers before deploy or release | *"Review my Django project's security."* | Findings with severity, file, line and fix: settings, SQL injection, secrets |
 | [**django-vps-deploy**](skills/django-vps-deploy) | Moving from `runserver` to your own server | *"Deploy this app to my VPS."* | systemd, Caddy and env files, a filled-in guide, one-command redeploys |
 | [**ad-spend-review**](skills/ad-spend-review) | Freelance marketers and small agencies | *"Review last week's ad spend."* | Client-ready report across Google, Meta/Instagram, TikTok, LinkedIn, Amazon and more: cost vs target, tracking breaks, weak placements, hidden winners |
