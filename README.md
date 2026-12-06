@@ -17,7 +17,7 @@ with its own self-test.
 
 | Skill | Best for | Ask it | You get |
 |---|---|---|---|
-| [**repo-launch-check**](skills/repo-launch-check) | Anyone about to make a repo public or share it with recruiters | *"Is this repo safe to make public?"* | READY / NOT READY verdict: leaked keys (incl. git history), committed `.env` and databases, README and license gaps |
+| [**repo-launch-check**](skills/repo-launch-check) | Anyone about to make a repo public or share it with recruiters | *"Is this repo safe to make public?"* | READY / NOT READY verdict: 39 kinds of leaked keys (incl. git history), committed `.env` and databases, README and license gaps; runs in CI |
 | [**csv-insights**](skills/csv-insights) | Analysts handed a messy export | *"What's wrong with this CSV?"* | Data-quality report with charts, a cleaned copy, a log of every change |
 | [**data-dictionary**](skills/data-dictionary) | Documenting a dataset, database or Django app | *"Document this database."* | Field-by-field dictionary, ER diagram, broken links, personal data flagged |
 | [**django-security-review**](skills/django-security-review) | Django developers before deploy or release | *"Review my Django project's security."* | Findings with severity, file, line and fix: settings, SQL injection, secrets |

@@ -1,0 +1,59 @@
+# Copy to .github/workflows/launch-check.yml in the repo you want to protect.
+#
+# Pull requests: checks only the files and commits the PR changes, and shows problems as
+# annotations on the PR. Pushes to main: checks everything, including git history.
+# The build fails on any critical or high finding (--fail-on high).
+name: Launch check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write   # only for the optional code scanning upload at the end
+
+jobs:
+  launch-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # full history, so secrets in past commits are found
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Get the checker
+        # Safer: replace "main" with a commit SHA you have reviewed, or copy launch_check.py into your repo
+        # (for example to .github/launch_check.py) and skip this step.
+        run: >
+          curl -sSfL -o "$RUNNER_TEMP/launch_check.py"
+          https://raw.githubusercontent.com/cmotwere/skills/main/skills/repo-launch-check/scripts/launch_check.py
+
+      - name: Check what this pull request changes
+        if: github.event_name == 'pull_request'
+        run: >
+          python "$RUNNER_TEMP/launch_check.py" . --diff-base "origin/${{ github.base_ref }}"
+          --out "$RUNNER_TEMP/launch-check" --fail-on high --github-annotations
+
+      - name: Check the whole repo and its history
+        if: github.event_name != 'pull_request'
+        run: >
+          python "$RUNNER_TEMP/launch_check.py" . --history
+          --out "$RUNNER_TEMP/launch-check" --fail-on high --github-annotations
+          --sarif launch-check.sarif
+
+      # Optional: show findings in the Security tab. Needs a public repo, or GitHub Advanced Security.
+      - name: Upload to code scanning
+        if: always() && github.event_name != 'pull_request' && hashFiles('launch-check.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: launch-check.sarif
+          category: launch-check
+
+# Already have findings you've accepted? Commit a findings.json from a run and add
+# --baseline path/to/findings.json: only new findings will fail the build.

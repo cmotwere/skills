@@ -17,31 +17,31 @@ Scanned 12 tracked files and 3 commits of history.
 
 **Fix:** git rm -r --cached ".env" and add it to .gitignore.
 
-### GitHub token in git history (removed from current files)
+### GitHub token in git history (not in current files)
 `deploy.py`
 
-Added in commit 0c38144 2026-12-05: ghp_a1…R8. Deleting it later doesn't remove it from history, so anyone who clones the repo can still find it.
+Added in commit 10cbc91 2026-12-06, removed in 074c27f 2026-12-06: ghp_a1…R8. Deleting it later doesn't remove it from history, so anyone who clones the repo can still find it.
 
 **Fix:** Revoke and replace the credential. Rewriting history (git filter-repo) is optional once the credential is dead, and breaks existing clones.
 
 ### AWS access key in the code
 `config.py` line 1
 
-Looks like a real credential (AKIAQ3…1V).
+Looks like a real credential (AKIAQ3…1V). It has been in the git history since commit db6af07 2026-12-06.
 
 **Fix:** Move it to an environment variable or a git-ignored config file, then revoke and replace it: anyone who has seen the repo may have it.
 
 ### Database URL with a password in the code
 `config.py` line 4
 
-Looks like a real credential (postgr…s@).
+Looks like a real credential (postgr…s@). It has been in the git history since commit db6af07 2026-12-06.
 
 **Fix:** Move it to an environment variable or a git-ignored config file, then revoke and replace it: anyone who has seen the repo may have it.
 
 ### Django SECRET_KEY in the code
 `app/prod_settings.py` line 1
 
-Looks like a real credential (SECRET…K").
+Looks like a real credential (SECRET…K"). It has been in the git history since commit db6af07 2026-12-06.
 
 **Fix:** Move it to an environment variable or a git-ignored config file, then revoke and replace it: anyone who has seen the repo may have it.
 
@@ -115,7 +115,7 @@ Without one, secrets, databases and dependency folders get committed by accident
 ### Database file still in git history
 `db.sqlite3`
 
-Added in commit 0c38144 and later deleted, but every clone still contains it. Databases can hold user accounts, password hashes and personal data. Load demo data from a fixture or seed script instead.
+Added in commit 10cbc91 and later deleted, but every clone still contains it. Databases can hold user accounts, password hashes and personal data. Load demo data from a fixture or seed script instead.
 
 **Fix:** If it held secrets, revoke them. If it held personal data or password hashes, consider rewriting history with git filter-repo (this breaks existing clones), or accept the risk for demo data.
 
@@ -129,7 +129,7 @@ Added in commit 0c38144 and later deleted, but every clone still contains it. Da
 ### Django SECRET_KEY in the code
 `app/settings.py` line 1
 
-Looks like a real credential (SECRET…0"). It's Django's default development key: low risk if it was never used in production, but generate a new one for any deployment.
+Looks like a real credential (SECRET…0"). It's Django's default development key: low risk if it was never used in production, but generate a new one for any deployment. It has been in the git history since commit db6af07 2026-12-06.
 
 **Fix:** Move it to an environment variable or a git-ignored config file, then revoke and replace it: anyone who has seen the repo may have it.
 
@@ -145,9 +145,9 @@ Line: > Add screenshots here
 ### Hard-coded password or API key in the code
 `tests/test_login.py` line 1
 
-Looks like a real credential (passwo…5"). It's in a test file, where this is usually a fake fixture; make sure it isn't real.
+Looks like a real credential (passwo…5"). It's in a test file, where this is usually a fake fixture; make sure it isn't real. It has been in the git history since commit db6af07 2026-12-06.
 
 **Fix:** Move it to an environment variable or a git-ignored config file, then revoke and replace it: anyone who has seen the repo may have it.
 
 ---
-Automated checks only. A clean result means none of these known problems were found, not that the repo is guaranteed safe.
+Automated checks only. A clean result means none of these known problems were found, not that the repo is guaranteed safe. A false alarm? Add `launch-check: ignore` to the line, or the path to `.launchcheckignore`.

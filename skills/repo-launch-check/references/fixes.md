@@ -5,7 +5,19 @@
 1. **Revoke and replace it at the provider first.** This is the only fix that protects you.
    - GitHub token: Settings > Developer settings > Personal access tokens > delete, then create a new one
    - AWS key: IAM > Users > Security credentials > deactivate and delete the key
-   - Stripe, OpenAI, Anthropic, Google, Slack: the API keys page of that service's dashboard
+   - Azure: Storage account > Security + networking > Access keys > Rotate key; for an Entra ID client
+     secret, App registrations > the app > Certificates & secrets > delete it and add a new one; for a
+     SAS token, rotate the account key it was signed with (or revoke its stored access policy)
+   - Twilio: Console > Account > API keys & tokens (delete API keys; for the auth token, request a
+     secondary token and promote it)
+   - SendGrid: Settings > API Keys > delete
+   - Supabase: Project Settings > API keys. The `anon`/publishable key is meant to be public (protect data
+     with Row Level Security); the `service_role`/secret key bypasses it and must be rotated if leaked
+   - Slack or Discord webhooks: delete the webhook and create a new one; anyone with the URL can post
+   - Google API key: Google Cloud Console > APIs & Services > Credentials > regenerate, and add
+     application and API restrictions (Firebase web keys are visible by design; restrictions protect them)
+   - Stripe, OpenAI, Anthropic, Groq, Hugging Face, Mailchimp, Mailgun, npm, PyPI, GitLab, Shopify,
+     DigitalOcean, Databricks, Telegram: the API keys or tokens page of that service's dashboard
    - Database password: change it on the database server, then update the app's environment
    - Django `SECRET_KEY`: generate a new one, which signs out all users:
      `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`
@@ -101,7 +113,42 @@ DATA = Path(__file__).resolve().parent / "data.csv"
 
 ## Ignoring a false positive
 
-Add `launch-check: ignore` in a comment on that line:
+Check the line first: is it really fake? Then either add `launch-check: ignore` in a comment on that line:
 ```python
 EXAMPLE_TOKEN = "ghp_exampleexampleexample"  # launch-check: ignore (documentation example)
 ```
+
+or, for whole folders such as vendored code or test fixtures, add a `.launchcheckignore` file at the repo root.
+One rule per line: a path (a folder ends with `/`, `*` wildcards work), then optionally which findings to skip:
+```
+# third-party SDK with sample keys
+vendor/              SEC-*
+tests/fixtures/      SEC-generic-secret SEC-jwt
+docs/legacy.md
+```
+Without finding ids, everything in that path is skipped. Skipped findings are counted in the report and kept
+in `findings.json` under `ignored`, so nothing disappears silently.
+
+Already handled without any ignore: Supabase anon keys, documentation examples such as AWS's
+`AKIAIOSFODNN7EXAMPLE`, masked values like `********`, and names that describe a credential rather than hold
+one (`token_type = "bearer"`, `AUTH_HEADER = "Authorization"`).
+
+## Run it in CI
+
+`assets/launch-check.yml` is a ready-made GitHub Actions workflow: copy it to `.github/workflows/`.
+It checks only what a pull request changes (`--diff-base`), checks everything including history on main,
+fails on critical or high findings, and adds annotations to the PR.
+
+| option | what it does |
+|---|---|
+| `--fail-on high` | exit 1 if there's a new critical or high finding (`critical`, `medium` and `low` also work) |
+| `--diff-base origin/main` | only the files and commits changed since that ref; skips README/license checks |
+| `--baseline findings.json` | findings already in that file are reported but don't fail the build |
+| `--github-annotations` | print `::error`/`::warning` lines GitHub shows on the PR |
+| `--sarif results.sarif` | SARIF 2.1.0 for GitHub code scanning (Security tab) |
+| `--history-limit 500` | with `--history`, only the last 500 commits (very large repos) |
+
+Exit codes: 0 nothing at or above `--fail-on`, 1 there is, 2 bad arguments (missing folder, unknown ref).
+
+**Adopting it on a repo with existing findings:** run once, review the findings, commit the `findings.json`
+(it contains no secret values, only masked previews and hashes), then add `--baseline` pointing at it.

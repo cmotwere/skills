@@ -51,4 +51,4 @@ jobs:
       - name: The repo passes its own launch check
         if: matrix.os == 'ubuntu-latest'
         shell: bash
-        run: '"$PY" skills/repo-launch-check/scripts/launch_check.py . --history --out "$RUNNER_TEMP/launch" --fail-on high'
+        run: '"$PY" skills/repo-launch-check/scripts/launch_check.py . --history --out "$RUNNER_TEMP/launch" --fail-on high --github-annotations'
