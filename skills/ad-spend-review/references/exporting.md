@@ -36,16 +36,74 @@ campaign. If campaigns mix objectives, use the specific column the business coun
 "Leads" or "Purchases") and map it:
 `--mapping '{"conversions": "Leads"}'`.
 
+## Instagram (inside Meta)
+
+Instagram ads are run and reported from Meta Ads Manager, so there's no separate export. To see
+Facebook and Instagram side by side, add **Breakdown → By delivery → Platform** as well as
+**By time → Day** before exporting. The importer then writes a `placement_split.csv`, the report
+gets a "Facebook vs Instagram" table, and a `placement_gap` finding appears when one placement
+costs far more per result than the other.
+
+Without the Platform breakdown, Facebook and Instagram are reviewed together as Meta.
+
 ## Microsoft Advertising
 
-Use a campaign performance report with time unit **Day** that includes Spend, Clicks,
-Impressions, Conversions and Revenue. It is detected the same way as the others.
+Reports → **Campaign** performance report, time unit **Day**, with Spend, Clicks, Impressions,
+Conversions and Revenue. Download as CSV.
 
-## Anything else (TikTok, LinkedIn, etc.)
+## TikTok Ads Manager
+
+Campaign tab → set the date range → **Custom columns** with Cost, Impressions, Clicks
+(destination), Conversions and, for shops, Total complete payment value → breakdown by **Day** →
+Export as CSV. Detected as `tiktok_ads`.
+
+## LinkedIn Campaign Manager
+
+Analyze → Performance (or the Campaigns tab) → **Export** → choose campaign performance, time
+breakdown **Daily**, CSV. LinkedIn puts a few title rows above the header; the importer skips
+them. LinkedIn now calls the old campaign groups "campaigns" and the old campaigns "ad sets"; export
+at whichever level the targets are set for. For Lead Gen Form campaigns, count leads:
+`--mapping '{"conversions": "Leads"}'`. Detected as `linkedin_ads`.
+
+## Pinterest Ads
+
+Ads reporting → **Campaigns** → date range → columns Spend, Impressions, Pin clicks (or Outbound
+clicks), Conversions (Checkout) and Conversion value (Checkout) → granularity **Day** → Export CSV.
+Detected as `pinterest_ads`.
+
+## Snapchat Ads
+
+Ads Manager → **Campaigns** → date range → columns Spend (Amount spent), Paid Impressions, Swipes
+and the conversion you count (e.g. Purchases, Sign ups) → breakdown **Day** → Export CSV. Map the
+conversion column if it isn't recognised: `--mapping '{"conversions": "Sign Ups"}'`.
+Detected as `snapchat_ads`.
+
+## X (Twitter) Ads
+
+Ads Manager → **Campaigns** → date range → metrics Spend, Impressions, Link clicks, Conversions
+(set up through the X pixel) → **Daily** → Export. Detected as `x_ads`.
+
+## Reddit Ads
+
+Ads Manager → Reporting → breakdown **Campaign** and **Date** → columns Amount spent, Impressions,
+Clicks, Conversions (purchases or leads) → Export CSV. Detected as `reddit_ads`.
+
+## Amazon Ads
+
+Sponsored ads → Reports → **Campaign** report, time unit **Daily**, CSV or Excel saved as CSV. The
+importer reads Spend, Clicks, Impressions, 7 Day Total Orders and 7 Day Total Sales (14-day
+columns are read too). Amazon campaigns are usually judged on ROAS (or its inverse, ACoS:
+ROAS 4 = ACoS 25%). Detected as `amazon_ads`.
+
+## Anything else
 
 Any CSV works if it has one row per campaign per day with spend, clicks, impressions and
-conversions. Run `normalize_export.py --show-columns`, then `--mapping` any columns that weren't
-recognized, and pass `--platform other`.
+conversions. Run `normalize_export.py --show-columns`, `--mapping` any columns that weren't
+recognised, and pass `--platform other` (or the platform name, if it's in the list above).
+
+**How the platform is worked out:** `--platform` if given, otherwise the file name (e.g.
+`tiktok_campaigns.csv`), otherwise the column names. Name exports after the platform to make
+this certain.
 
 ## Targets: the one thing exports don't contain
 

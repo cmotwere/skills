@@ -72,7 +72,8 @@ def main():
                 imported.append({"file": f.name, "error": r.get("error") or r.get("raw")})
                 continue
             imported.append({"file": f.name, "kind": r["kind"], "platform": r["platform"],
-                             "rows": r.get("campaign_days", r.get("rows")), "missing_columns": r.get("missing_columns", [])})  # fmt: skip
+                             "rows": r.get("campaign_days", r.get("rows")), "missing_columns": r.get("missing_columns", []),
+                             **({"placements": r["placements"]} if r.get("placements") else {})})  # fmt: skip
         steps["imported"] = imported
         if any("error" in i for i in imported):
             steps["import_warning"] = "Some files couldn't be read; run normalize_export.py --show-columns on them."
@@ -100,7 +101,8 @@ def main():
     rep_args = ["--findings", str(findings), "--client", client["name"]]
     run("report.py", *rep_args, "--out", str(md))
     html = out / f"{end}_review.html"
-    run("report.py", *rep_args, "--out", str(html), "--format", "html", "--agency", client.get("agency", ""))
+    run("report.py", *rep_args, "--out", str(html), "--format", "html", "--agency", client.get("agency", ""),
+        "--accent", client.get("accent", ""))
 
     ad.emit({"client": client["name"], "preset": client.get("preset"), "period": {"from": start, "to": end},
              **steps, "top_findings": ev["findings"][:8], "report_markdown": str(md), "report_html": str(html),

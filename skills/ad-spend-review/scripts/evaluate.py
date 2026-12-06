@@ -19,6 +19,11 @@ Checks (all thresholds in thresholds.json, as multipliers of each campaign's own
                   are only "watch (low confidence)" and never trigger a budget cut
   winner          beating target (CPA <= 0.8x or ROAS >= 1.2x) while spending >= 90% of budget:
                   probably held back by budget (an opportunity, not a problem)
+  placement_gap   when work/placement_split.csv exists (Meta exported with the Platform breakdown): a placement,
+                  e.g. Instagram, with CPA >= 1.5x (or ROAS <= 0.67x) the best placement's while taking >= 15% of
+                  the campaign's spend (watch)
+
+The output also holds a per-platform breakdown and a day-by-day series for both periods, for the report.
 
 Usage:
   python evaluate.py --metrics work/metrics.csv --targets client/targets.csv --from 2026-10-05 --to 2026-10-11 \
@@ -81,10 +86,129 @@ def evaluate_awareness(findings, camp, cur, prior, t, cfg, pace, days):
                  ctr=round(cur["ctr"], 4), prior_ctr=round(prior["ctr"], 4))  # fmt: skip
 
 
+def placement_rows(metrics_path: str, start, end) -> dict:
+    """(platform, campaign_id) -> {placement: aggregate} for the period, from placement_split.csv if present."""
+    path = Path(metrics_path).with_name("placement_split.csv")
+    out = defaultdict(lambda: defaultdict(lambda: {"spend": 0.0, "clicks": 0.0, "impressions": 0.0, "conversions": 0.0,
+                                                   "revenue": 0.0}))  # fmt: skip
+    for r in ad.read_csv(path):
+        d = date.fromisoformat(r["date"])
+        if start <= d <= end:
+            agg = out[(r["platform"], r["campaign_id"])][r["placement"]]
+            for k in ("spend", "clicks", "impressions", "conversions", "revenue"):
+                agg[k] += ad.num(r.get(k))
+    return out
+
+
+def evaluate_placements(findings, camp, parts: dict, t, cfg, summary):
+    """Compare placements (Facebook vs Instagram, ...) inside one campaign."""
+    g = cfg["placement_gap"]
+    total = sum(p["spend"] for p in parts.values())
+    if total <= 0 or len(parts) < 2:
+        return
+    rows = []
+    for name, p in sorted(parts.items(), key=lambda kv: -kv[1]["spend"]):
+        rows.append({"placement": name, "spend": round(p["spend"], 2), "share": round(p["spend"] / total, 3),
+                     "conversions": round(p["conversions"], 1), "revenue": round(p["revenue"], 2),
+                     "cpa": round(p["spend"] / p["conversions"], 2) if p["conversions"] else None,
+                     "roas": round(p["revenue"] / p["spend"], 2) if p["spend"] and p["revenue"] else None})  # fmt: skip
+    summary["placements"] = rows
+    big = [r for r in rows if r["share"] >= g["min_share_of_spend"]]
+    if len(big) < 2:
+        return
+    goal = t.get("goal") or "cpa"
+    label = lambda r: r["placement"].replace("_", " ").title()  # noqa: E731
+    if goal == "roas" and t.get("target_roas"):
+        with_roas = [r for r in big if r["roas"]]
+        if len(with_roas) >= 2:
+            best, worst = max(with_roas, key=lambda r: r["roas"]), min(with_roas, key=lambda r: r["roas"])
+            if worst["roas"] <= best["roas"] * g["roas_ratio_at_most"]:
+                flag(findings, camp, "placement_gap", "watch",
+                     f"On {label(worst)} ROAS is {worst['roas']:.2f}x vs {best['roas']:.2f}x on {label(best)} "
+                     f"({round(worst['share'] * 100)}% of the campaign's spend went to {label(worst)}).",
+                     placement=worst["placement"], roas=worst["roas"], best_placement=best["placement"],
+                     best_roas=best["roas"], share=worst["share"])  # fmt: skip
+        return
+    target = t.get("target_cpa")
+    if not target:
+        return
+    converting = [r for r in big if r["cpa"]]
+    if not converting:
+        return
+    best = min(converting, key=lambda r: r["cpa"])
+    for r in big:
+        if r is best or r["spend"] < target * g["min_spend_vs_target"]:
+            continue  # not enough spend on this placement to judge it
+        if r["cpa"] is None:
+            flag(findings, camp, "placement_gap", "watch",
+                 f"{label(r)} spent {ad.money(r['spend'])} ({round(r['share'] * 100)}% of the campaign) with no "
+                 f"conversions, while {label(best)} converted at {ad.money(best['cpa'])}.",
+                 placement=r["placement"], spend=r["spend"], best_placement=best["placement"], best_cpa=best["cpa"])  # fmt: skip
+        elif r["cpa"] >= best["cpa"] * g["cpa_ratio_at_least"]:
+            flag(findings, camp, "placement_gap", "watch",
+                 f"On {label(r)} CPA is {ad.money(r['cpa'])} vs {ad.money(best['cpa'])} on {label(best)} "
+                 f"({round(r['share'] * 100)}% of the campaign's spend went to {label(r)}).",
+                 placement=r["placement"], cpa=r["cpa"], best_placement=best["placement"], best_cpa=best["cpa"],
+                 share=r["share"])  # fmt: skip
+
+
+def daily_series(rows, start, end) -> list[dict]:
+    by_day = defaultdict(lambda: {"spend": 0.0, "conversions": 0.0, "revenue": 0.0})
+    for r in rows:
+        if start <= r["date"] <= end:
+            d = by_day[r["date"]]
+            d["spend"] += r["spend"]
+            d["conversions"] += r["conversions"]
+            d["revenue"] += r["revenue"]
+    out, day = [], start
+    while day <= end:
+        v = by_day.get(day, {"spend": 0.0, "conversions": 0.0, "revenue": 0.0})
+        out.append({"date": day.isoformat(), "spend": round(v["spend"], 2), "conversions": round(v["conversions"], 1),
+                    "revenue": round(v["revenue"], 2)})  # fmt: skip
+        day += timedelta(days=1)
+    return out
+
+
+def platform_breakdown(by_camp) -> list[dict]:
+    plats = defaultdict(lambda: {"cur": [], "prior": []})
+    for (platform, _), parts in by_camp.items():
+        plats[platform]["cur"] += parts["cur"]
+        plats[platform]["prior"] += parts["prior"]
+    total = sum(r["spend"] for p in plats.values() for r in p["cur"]) or 0
+    out = []
+    for platform, p in plats.items():
+        if not p["cur"]:
+            continue
+        cur = aggregate(p["cur"])
+        prior = aggregate(p["prior"]) if p["prior"] else None
+        out.append({"platform": platform, "spend": round(cur["spend"], 2), "share": round(cur["spend"] / total, 3) if total else 0,
+                    "conversions": round(cur["conversions"], 1), "revenue": round(cur["revenue"], 2),
+                    "cpa": cur["cpa"], "roas": cur["roas"], "ctr": cur["ctr"],
+                    "prior": {k: prior[k] for k in ("spend", "conversions", "cpa", "roas")} if prior else None})  # fmt: skip
+    return sorted(out, key=lambda r: -r["spend"])
+
+
 def flag(findings, camp, metric, severity, message, **numbers):
     findings.append({"platform": camp["platform"], "campaign_id": camp["campaign_id"],
                      "campaign_name": camp["campaign_name"], "metric": metric, "severity": severity,
                      "message": message, "numbers": numbers})  # fmt: skip
+
+
+def campaign_status(c: dict, findings: list[dict]) -> str:
+    """Worst severity for one campaign. A platform-wide finding (campaign_id "*") applies to every campaign on it."""
+    sev = {f["severity"] for f in findings if f.get("platform") == c["platform"]
+           and f.get("campaign_id") in (c["campaign_id"], "*")}  # fmt: skip
+    for s in ("critical", "watch", "opportunity"):
+        if s in sev:
+            return s
+    return "on_target" if (c.get("target_cpa") or c.get("target_roas") or c.get("target_cpm")) else "no_target"
+
+
+def campaign_counts(campaigns: list[dict], findings: list[dict]) -> dict:
+    """How many campaigns are in each state; each campaign is counted once, by its worst finding."""
+    states = [campaign_status(c, findings) for c in campaigns]
+    return {s: states.count(s) for s in ("critical", "watch", "opportunity", "on_target", "no_target")} | {
+        "campaigns": len(campaigns)}
 
 
 def main():
@@ -118,6 +242,7 @@ def main():
     min_conv = cfg["sample_size"]["min_conversions_for_judgment"]
     aw = cfg["awareness"]
     targets = ad.load_targets(a.targets)
+    placements = placement_rows(a.metrics, start, end)
 
     by_camp = defaultdict(lambda: {"cur": [], "prior": []})
     meta = {}
@@ -152,6 +277,8 @@ def main():
         pace = cur["spend"] / (budget * days) if budget else None
         summary["pace"] = round(pace, 3) if pace is not None else None
 
+        if placements.get(key):
+            evaluate_placements(findings, camp, placements[key], t, cfg, summary)
         if t.get("goal") == "awareness":
             evaluate_awareness(findings, camp, cur, prior, t, cfg, pace, days)
             continue
@@ -251,15 +378,14 @@ def main():
         bp["prior_conv"] += (c["prior"] or {}).get("conversions", 0) or 0
     for plat, bp in by_platform.items():
         if bp["cur_conv"] == 0 and bp["cur_spend"] > 0 and bp["prior_conv"] > 0:
-            findings.append({"platform": plat, "campaign_id": "*", "campaign_name": f"All {plat} campaigns",
+            findings.append({"platform": plat, "campaign_id": "*", "campaign_name": f"All {ad.platform_label(plat)} campaigns",
                              "metric": "tracking_break", "severity": "critical",
-                             "message": f"Every {plat} campaign recorded 0 conversions on {ad.money(bp['cur_spend'])} spend, "
+                             "message": f"Every {ad.platform_label(plat)} campaign recorded 0 conversions on {ad.money(bp['cur_spend'])} spend, "
                                         f"after {bp['prior_conv']:.0f} the period before. Conversion tracking is almost "
                                         "certainly broken: fix it before judging any campaign.",
                              "numbers": {"spend": round(bp["cur_spend"], 2), "prior_conversions": bp["prior_conv"]}})  # fmt: skip
 
     findings.sort(key=lambda f: (ORDER[f["severity"]], f["campaign_name"], f["metric"]))
-    flagged = {f["campaign_id"] for f in findings if f["severity"] in ("critical", "watch")}
     tot = aggregate([r for parts in by_camp.values() for r in parts["cur"]])
     ptot = aggregate([r for parts in by_camp.values() for r in parts["prior"]]) if any(p["prior"] for p in by_camp.values()) else None
     if missing_days:
@@ -271,10 +397,12 @@ def main():
                    "compared_with": {"from": prior_start.isoformat(), "to": prior_end.isoformat()}},
         "totals": {k: tot[k] for k in ("spend", "conversions", "revenue", "cpa", "roas", "ctr")},
         "prior_totals": {k: ptot[k] for k in ("spend", "conversions", "revenue", "cpa", "roas", "ctr")} if ptot else None,
-        "counts": {s: sum(f["severity"] == s for f in findings) for s in ("critical", "watch", "opportunity")}
-                  | {"on_target": sum(c["campaign_id"] not in flagged for c in campaigns), "campaigns": len(campaigns)},
+        "counts": campaign_counts(campaigns, findings),
         "findings": findings,
         "campaigns": campaigns,
+        "platforms": platform_breakdown(by_camp),
+        "daily": {"current": daily_series(rows, start, end),
+                  "prior": daily_series(rows, prior_start, prior_end) if ptot else []},
         "data_notes": notes,
     }  # fmt: skip
     if a.out:

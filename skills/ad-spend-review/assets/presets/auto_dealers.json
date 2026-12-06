@@ -1,0 +1,30 @@
+{
+  "_preset": "auto_dealers",
+  "_label": "Auto dealers",
+  "_description": "New and used car dealerships, motorcycle and RV dealers: test drives, finance applications, calls and service bookings.",
+  "_review_days": 7,
+  "_goal": "cpa",
+  "_notes": [
+    "Keep sales and service campaigns separate in targets.csv: their costs per lead are very different.",
+    "Inventory changes move results; a model selling out can look like a campaign problem.",
+    "Vehicle detail page views are not leads; count forms, calls, chats or test-drive bookings."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 8
+  },
+  "junk_words": {
+    "add": [
+      "parts",
+      "salvage",
+      "junkyard",
+      "repair manual",
+      "manual pdf",
+      "wallpaper",
+      "toy",
+      "diecast",
+      "lego",
+      "game"
+    ],
+    "remove": []
+  }
+}

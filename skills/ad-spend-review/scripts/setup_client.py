@@ -32,6 +32,7 @@ def main():
     p.add_argument("--preset", default="lead_gen")
     p.add_argument("--brand", default="", help="Comma-separated brand words")
     p.add_argument("--agency", default="", help="Shown on the client report as 'Prepared by'")
+    p.add_argument("--accent", default="", help="Brand colour for the HTML report, as #hex (e.g. #0f766e)")
     p.add_argument("--campaigns", default="", help="Optional comma-separated campaign names to pre-fill targets.csv")
     p.add_argument("--force", action="store_true", help="Overwrite an existing client.json/thresholds.json")
     p.add_argument("--list-presets", action="store_true")
@@ -66,7 +67,7 @@ def main():
     (root / "client" / "thresholds.json").write_text(json.dumps(thresholds, indent=2), encoding="utf-8")
 
     client = {"name": a.name, "preset": a.preset, "brand": [b.strip() for b in a.brand.split(",") if b.strip()],
-              "agency": a.agency, "review_days": preset["_review_days"], "default_goal": preset["_goal"]}  # fmt: skip
+              "agency": a.agency, "accent": a.accent, "review_days": preset["_review_days"], "default_goal": preset["_goal"]}  # fmt: skip
     cj.write_text(json.dumps(client, indent=2), encoding="utf-8")
 
     targets = root / "client" / "targets.csv"

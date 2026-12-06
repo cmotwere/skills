@@ -22,7 +22,7 @@ with its own self-test.
 | [**data-dictionary**](skills/data-dictionary) | Documenting a dataset, database or Django app | *"Document this database."* | Field-by-field dictionary, ER diagram, broken links, personal data flagged |
 | [**django-security-review**](skills/django-security-review) | Django developers before deploy or release | *"Review my Django project's security."* | Findings with severity, file, line and fix: settings, SQL injection, secrets |
 | [**django-vps-deploy**](skills/django-vps-deploy) | Moving from `runserver` to your own server | *"Deploy this app to my VPS."* | systemd, Caddy and env files, a filled-in guide, one-command redeploys |
-| [**ad-spend-review**](skills/ad-spend-review) | Freelance marketers and small agencies | *"Review last week's ad spend."* | Client-ready report: cost vs target, tracking breaks, wasted spend, hidden winners |
+| [**ad-spend-review**](skills/ad-spend-review) | Freelance marketers and small agencies | *"Review last week's ad spend."* | Client-ready report across Google, Meta/Instagram, TikTok, LinkedIn, Amazon and more: cost vs target, tracking breaks, weak placements, hidden winners |
 
 ## See what they produce
 

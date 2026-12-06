@@ -1,7 +1,7 @@
 {
   "_preset": "lead_gen",
   "_label": "Lead generation",
-  "_description": "Forms, calls and bookings for service businesses: dental, legal, medical, home services, real estate, education.",
+  "_description": "Any service business getting forms, calls or bookings, when no closer industry preset fits.",
   "_review_days": 7,
   "_goal": "cpa",
   "_notes": [

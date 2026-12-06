@@ -1,0 +1,33 @@
+{
+  "_preset": "legal",
+  "_label": "Legal services",
+  "_description": "Law firms and solo practitioners: personal injury, family, immigration, criminal defence, estate planning.",
+  "_review_days": 14,
+  "_goal": "cpa",
+  "_notes": [
+    "Leads are expensive and few: a 14-day review and a lower evidence bar keep judgments fair.",
+    "Track calls; many legal clients phone rather than fill in forms.",
+    "If the firm can report signed cases, compare them with leads: cheap leads that never sign aren't cheap."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 5
+  },
+  "conversion_volume": {
+    "warning_ratio": 0.4,
+    "critical_ratio": 0.2
+  },
+  "junk_words": {
+    "add": [
+      "law school",
+      "lsat",
+      "paralegal",
+      "bar exam",
+      "court records",
+      "case lookup",
+      "pro bono",
+      "legal aid",
+      "forms"
+    ],
+    "remove": []
+  }
+}

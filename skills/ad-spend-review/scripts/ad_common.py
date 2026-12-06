@@ -41,6 +41,10 @@ DEFAULT_THRESHOLDS = {
     "sample_size": {"min_conversions_for_judgment": 10},
     # Campaigns with goal=awareness are judged on CPM and frequency instead of conversions.
     "awareness": {"cpm_warning_multiplier": 1.25, "cpm_critical_multiplier": 1.5, "default_max_frequency": 4.0},
+    # Meta Facebook vs Instagram (or any placement split): a placement whose CPA is 1.5x the best placement's (or
+    # whose ROAS is 0.67x) while taking a real share of the campaign's spend is flagged as "watch".
+    "placement_gap": {"cpa_ratio_at_least": 1.5, "roas_ratio_at_most": 0.67, "min_share_of_spend": 0.15,
+                      "min_spend_vs_target": 2.0},
     # Words that usually mean "not a buyer" in search terms. Presets add or remove words.
     "junk_words": {"add": [], "remove": []},
 }
@@ -54,6 +58,15 @@ def junk_words(cfg: dict) -> list[str]:
     remove = {w.lower() for w in cfg.get("junk_words", {}).get("remove", [])}
     words = [w for w in BASE_JUNK_WORDS if w.lower() not in remove and w.rstrip("s?").lower() not in remove]
     return words + [w for w in cfg.get("junk_words", {}).get("add", []) if w not in words]
+
+
+PLATFORM_LABELS = {"google_ads": "Google Ads", "meta_ads": "Meta", "microsoft_ads": "Microsoft Ads", "tiktok_ads": "TikTok",
+                   "linkedin_ads": "LinkedIn", "pinterest_ads": "Pinterest", "snapchat_ads": "Snapchat", "x_ads": "X",
+                   "reddit_ads": "Reddit", "amazon_ads": "Amazon Ads"}  # fmt: skip
+
+
+def platform_label(platform: str) -> str:
+    return PLATFORM_LABELS.get(platform, platform.replace("_", " ").title())
 
 
 PRESETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "presets"

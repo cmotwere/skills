@@ -1,0 +1,26 @@
+{
+  "_preset": "nonprofit",
+  "_label": "Nonprofits",
+  "_description": "Charities and nonprofits: donations, sign-ups and volunteer applications.",
+  "_review_days": 14,
+  "_goal": "roas",
+  "_notes": [
+    "Set goal=roas for donation campaigns (revenue = donation value) and goal=cpa for sign-up or volunteer campaigns.",
+    "Google Ad Grants accounts follow separate program rules; review them separately from paid accounts.",
+    "Volunteer searches aren't donors but may still matter to the organisation, so they aren't treated as junk."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 6
+  },
+  "junk_words": {
+    "add": [
+      "jobs at",
+      "ceo salary",
+      "990",
+      "tax id"
+    ],
+    "remove": [
+      "free"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "_preset": "real_estate",
+  "_label": "Real estate",
+  "_description": "Agents, brokerages, developers and property managers generating buyer, seller or tenant leads.",
+  "_review_days": 14,
+  "_goal": "cpa",
+  "_notes": [
+    "Lead quality matters more than volume: track qualified leads or appointments if possible, not just form fills.",
+    "Housing ads have extra rules: Meta requires the Housing special ad category and Google restricts targeting for housing ads in some countries. Narrow targeting may not be allowed.",
+    "Sales cycles are long, so a 14-day review gives more reliable numbers than a weekly one."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 6
+  },
+  "conversion_volume": {
+    "warning_ratio": 0.4,
+    "critical_ratio": 0.2
+  },
+  "junk_words": {
+    "add": [
+      "license",
+      "licensing",
+      "exam",
+      "how to become",
+      "realtor salary",
+      "agent salary",
+      "commission split",
+      "real estate school"
+    ],
+    "remove": []
+  }
+}

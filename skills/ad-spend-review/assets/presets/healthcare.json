@@ -1,0 +1,30 @@
+{
+  "_preset": "healthcare",
+  "_label": "Healthcare practices",
+  "_description": "Clinics, dentists, physiotherapy, chiropractic, optometry, med spas and specialist practices: appointment requests and calls.",
+  "_review_days": 7,
+  "_goal": "cpa",
+  "_notes": [
+    "Health-related tracking has extra privacy rules (in the US, HIPAA for covered entities, and platform health-data policies). Make sure conversion tracking was set up with that in mind.",
+    "Never put patient names or details in exports, reports or targets.",
+    "Count booked appointments if the practice can report them; form fills often include existing patients."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 8
+  },
+  "zero_conversion_alert": {
+    "min_spend_to_trigger": 40
+  },
+  "junk_words": {
+    "add": [
+      "residency",
+      "medical school",
+      "nursing school",
+      "board exam",
+      "cna",
+      "assistant jobs",
+      "continuing education"
+    ],
+    "remove": []
+  }
+}

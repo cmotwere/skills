@@ -1,0 +1,37 @@
+{
+  "_preset": "restaurants",
+  "_label": "Restaurants and food service",
+  "_description": "Restaurants, cafes, bars, takeaways and catering: reservations, online orders, calls and direction requests.",
+  "_review_days": 7,
+  "_goal": "cpa",
+  "_notes": [
+    "Decide what counts as a conversion (online order, reservation, call, directions) and keep it the same week to week.",
+    "Results swing by day of week; weekly reviews smooth that out better than daily ones.",
+    "Delivery-app orders usually aren't tracked in the ad platforms, so CPA can look worse than reality."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 8
+  },
+  "zero_conversion_alert": {
+    "min_spend_to_trigger": 20
+  },
+  "wasted_search_term": {
+    "spend_vs_target_cpa": 0.75,
+    "min_spend": 10,
+    "min_clicks": 3
+  },
+  "junk_words": {
+    "add": [
+      "recipe",
+      "recipes",
+      "how to make",
+      "homemade",
+      "calories",
+      "nutrition",
+      "franchise cost",
+      "franchise for sale",
+      "equipment"
+    ],
+    "remove": []
+  }
+}

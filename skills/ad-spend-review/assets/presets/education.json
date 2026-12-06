@@ -1,0 +1,41 @@
+{
+  "_preset": "education",
+  "_label": "Education",
+  "_description": "Schools, colleges, universities, bootcamps, online courses and tutoring: inquiries, applications and enrolments.",
+  "_review_days": 14,
+  "_goal": "cpa",
+  "_notes": [
+    "Enrolment is seasonal: compare intake periods with the same weeks last year (--compare-from/--compare-to).",
+    "Words like school, course, degree and training are what buyers search for here, so they are NOT treated as junk.",
+    "Current students searching for portals and logins waste budget: those words are junk."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 8
+  },
+  "conversion_volume": {
+    "warning_ratio": 0.4,
+    "critical_ratio": 0.2
+  },
+  "junk_words": {
+    "add": [
+      "login",
+      "log in",
+      "portal",
+      "transcript",
+      "homework",
+      "answers",
+      "cheat",
+      "past papers",
+      "staff",
+      "faculty jobs"
+    ],
+    "remove": [
+      "school",
+      "course",
+      "courses",
+      "training",
+      "degree",
+      "certification"
+    ]
+  }
+}

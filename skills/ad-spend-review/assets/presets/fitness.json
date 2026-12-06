@@ -1,0 +1,29 @@
+{
+  "_preset": "fitness",
+  "_label": "Gyms and fitness",
+  "_description": "Gyms, studios, personal trainers and fitness apps: trial sign-ups, memberships and class bookings.",
+  "_review_days": 7,
+  "_goal": "cpa",
+  "_notes": [
+    "January and early summer bring surges; compare with the same weeks last year.",
+    "Count trial sign-ups and follow how many become paying members; trials alone can flatter a campaign.",
+    "\"Free\" can be a buyer word here (free trial, free class)."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 8
+  },
+  "junk_words": {
+    "add": [
+      "workout plan pdf",
+      "exercises at home",
+      "trainer certification",
+      "equipment for sale",
+      "used equipment",
+      "franchise",
+      "calories burned"
+    ],
+    "remove": [
+      "free"
+    ]
+  }
+}

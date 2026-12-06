@@ -1,0 +1,34 @@
+{
+  "_preset": "retail",
+  "_label": "Retail (stores and omnichannel)",
+  "_description": "Shops that sell in store and online: clothing, electronics, furniture, home goods, grocery, specialty retail.",
+  "_review_days": 7,
+  "_goal": "roas",
+  "_notes": [
+    "Count store visits or offline sales if the account imports them; online-only ROAS undercounts omnichannel retail.",
+    "Promotions and holidays move results: compare peak weeks with the same week last year (--compare-from/--compare-to).",
+    "\"Free\" is not junk here (free shipping, free returns)."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 10
+  },
+  "wasted_search_term": {
+    "spend_vs_target_cpa": 1.25,
+    "min_spend": 30,
+    "min_clicks": 8
+  },
+  "junk_words": {
+    "add": [
+      "wholesale",
+      "supplier",
+      "suppliers",
+      "manufacturer",
+      "distributor",
+      "dropshipping",
+      "franchise"
+    ],
+    "remove": [
+      "free"
+    ]
+  }
+}

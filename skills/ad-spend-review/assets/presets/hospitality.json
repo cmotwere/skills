@@ -1,0 +1,25 @@
+{
+  "_preset": "hospitality",
+  "_label": "Hospitality and travel",
+  "_description": "Hotels, B&Bs, holiday rentals, tours, attractions and event venues: bookings with revenue.",
+  "_review_days": 7,
+  "_goal": "roas",
+  "_notes": [
+    "Booking windows vary (people book weeks ahead), so this week's spend may convert next week. Look at trends over several reviews.",
+    "Strongly seasonal: compare with the same period last year (--compare-from/--compare-to).",
+    "Bookings through online travel agencies usually aren't tracked in the ad platforms."
+  ],
+  "sample_size": {
+    "min_conversions_for_judgment": 8
+  },
+  "junk_words": {
+    "add": [
+      "for sale",
+      "management company",
+      "employee login",
+      "franchise",
+      "hotel management course"
+    ],
+    "remove": []
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: ad-spend-review
-description: Weekly ad spend health check for Google Ads, Meta Ads or Microsoft Ads, from report exports with no API access. Flags campaigns over target CPA/ROAS, overspending, conversion tracking breaks, creative fatigue, expensive awareness reach and under-funded winners, and produces a client-ready HTML report. Industry presets for lead gen, local services, e-commerce, B2B and SaaS. Use when asked to check ad performance, audit campaigns against targets, or write an ads report.
+description: Weekly ad spend health check from report exports, with no API access, for Google, Meta (Facebook and Instagram), Microsoft, TikTok, LinkedIn, Pinterest, Snapchat, X, Reddit and Amazon Ads. Flags campaigns over target CPA/ROAS, overspending, conversion tracking breaks, creative fatigue, weak placements, expensive awareness reach and under-funded winners, compares with the previous period or last year, and produces a client-ready HTML report. Industry presets for retail, e-commerce, restaurants, real estate, auto dealers, healthcare, education, legal, hospitality, fitness, nonprofits, local services, lead gen, B2B and SaaS. Use when asked to check ad performance, audit campaigns against targets, or write an ads report.
 ---
 
 # Ad spend review
@@ -18,29 +18,38 @@ The two principles:
 
 The scripts in `scripts/` need only the Python 3.9+ standard library. Each one prints a JSON
 summary: read it and tell the person what matters. First time on a machine? Run
-`python scripts/selftest.py`. It reviews the bundled sample and should print 9/9 checks passed.
+`python scripts/selftest.py`. It reviews the two bundled samples (a dental practice on Google and Meta, and a retailer on eight
+platforms) and should print 25/25 checks passed.
 
 ## 1. Set up the client (once)
 
 Ask the person:
-- What the business sells, and which **preset** fits (`references/presets.md`): `lead_gen`,
-  `local_services`, `ecommerce`, `b2b` or `saas_trial`.
+- What the business sells, and which **preset** fits (`references/presets.md`, or
+  `setup_client.py --list-presets`): `retail`, `ecommerce`, `restaurants`, `real_estate`,
+  `auto_dealers`, `healthcare`, `education`, `legal`, `hospitality`, `fitness`, `nonprofit`,
+  `local_services`, `lead_gen`, `b2b` or `saas_trial`. Read the preset's `_notes` to the person:
+  some carry platform rules (housing ads, health-data privacy) worth checking.
 - The agency or person name to put on the report.
 - For each campaign: its **goal** (`cpa` for leads or bookings, `roas` for revenue, `awareness`
   for reach), its target, and its daily budget. If they don't know their target CPA, help them
   estimate it (`references/exporting.md`) and say it's a starting point.
 
 ```bash
-python scripts/setup_client.py --dir clients/<slug> --name "<Business>" --preset lead_gen \
-    --agency "<agency name>" --campaigns "Search - Brand,Search - Services,Meta - Leads"
+python scripts/setup_client.py --dir clients/<slug> --name "<Business>" --preset retail \
+    --agency "<agency name>" --accent "#2f6f5e" --campaigns "Search - Brand,Meta - Catalog,TikTok - Spark"
 ```
 
 Then fill in `clients/<slug>/client/targets.csv` together with the person.
 
 ## 2. Get the exports
 
-Ask for the campaign exports described in `references/exporting.md`, **broken down by day** and
-covering the review period plus the period before it, and save them in `clients/<slug>/exports/`.
+Ask for the campaign exports described in `references/exporting.md` (step by step for each
+platform), **broken down by day** and covering the review period plus the period before it, and
+save them in `clients/<slug>/exports/`. One file per platform; naming it after the platform
+(`tiktok_campaigns.csv`) makes detection certain.
+
+For Meta, ask for the **Platform** breakdown too (Breakdown → By delivery → Platform). That's how
+Instagram is reviewed separately from Facebook.
 
 ## 3. Run the review
 
@@ -50,7 +59,9 @@ python scripts/run_review.py --client-dir clients/<slug>
 
 This imports the exports (safe to re-run), evaluates the period (the preset's length, ending on
 the last day in the data), and writes `out/<date>_review.md` and a client-ready
-`out/<date>_review.html`.
+`out/<date>_review.html`: summary tiles, a plain-English "at a glance", findings with next steps,
+a day-by-day chart against the previous period, and tables by platform, by campaign (with change
+vs the previous period) and, when Meta has the Platform breakdown, Facebook vs Instagram.
 
 Options:
 - `--from/--to` sets a specific period.
