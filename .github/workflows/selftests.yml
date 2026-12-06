@@ -26,6 +26,8 @@ jobs:
       # uv can install any Python version on any runner, including 3.9, which newer runner images
       # no longer offer through actions/setup-python.
       - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false   # nothing to cache; avoids a harmless cache-race warning
       - name: Install Python ${{ matrix.python }}
         shell: bash
         run: |

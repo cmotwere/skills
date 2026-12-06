@@ -30,8 +30,41 @@ extra zero rather than ordinary large values.
 **Repeated IDs**: a column whose name looks like an ID (`id`, `…_id`, `code`, `number`, `sku`, `ref`)
 with 90%+ unique values, where some values repeat.
 
-**Correlations**: Pearson r between every pair of numeric columns, reported when |r| ≥ 0.7 over 10+
-shared rows. Correlation isn't causation; a pair like price and total is expected.
+**Extra-zero hint**: for a high extreme value, if dividing by 10, 100 or 1000 lands inside the typical
+range, the report says so ("would be 345 with 1 fewer zero"). It's a hint to check, never a change.
+
+**Possible typos**: in category columns, two values whose spelling is at least 85% similar (and 4+
+letters long) where one appears at most a third as often (`Ashantii` 1 vs `Ashanti` 52). Never changed
+automatically: `Austria` and `Australia` are similar too.
+
+**Mixed date formats**: values that don't fit the column's main format but do fit another unambiguous one
+(`05 Feb 2026` among `2026-02-05`) are read as dates and converted when cleaning. A value that only fits the
+opposite day/month order (`25/03/2026` in a month-first column) stays a bad value.
+
+**Codes with leading zeros**: if 10%+ of a column's values look like `0142`, it's typed as text, not a
+number, so store codes, ZIP codes and phone numbers keep their zeros in the cleaned file.
+
+**Constant columns**: the same value in every row (with nothing missing).
+
+**Correlations**: Pearson r and Spearman rank r between every pair of number columns (IDs and constant
+columns left out), over 10+ shared rows, with rows that are extreme in either column left out. Pairs are
+reported from 0.5 (moderate) and 0.7 (strong), using whichever of the two is larger. The rank version
+catches relationships that are consistent but not a straight line. Correlation isn't causation.
+
+**Calculated columns**: when r ≥ 0.98 and the ratio between two columns hardly varies (within 1%), one is
+reported as about k × the other (`sales_incl_vat` ≈ 1.2 × `sales`). Its other correlations aren't repeated.
+
+**Differences between groups**: for each category with 2–20 groups and each number column, η² (eta squared)
+is the share of the number's variation explained by the group. Shown from 0.14 (conventionally a large
+effect), with groups of 5+ rows and 30+ rows overall, extreme values left out.
+
+**Monthly trends**: for the first date column, each number column per calendar month: a **total** for
+columns whose name suggests something you add up (sales, amount, cost, spend, visitors, quantity, orders…)
+and an **average** otherwise (prices, sizes, rates). Months the data only partly covers are marked partial
+and aren't picked as the peak.
+
+**Completeness**: the share of cells (rows × columns, after setting aside broken and empty rows) that aren't
+missing.
 
 **Broken (ragged) rows**: rows with more or fewer fields than the header, usually an unquoted comma
 inside a value. They are excluded from all column statistics, so they can't skew types or totals.
