@@ -31,7 +31,7 @@ NAME_RX = re.compile(r"^[a-z][a-z0-9-]{1,40}$")
 
 def preflight(project: Path) -> dict:
     out = subprocess.run([sys.executable, str(HERE / "preflight.py"), str(project)],
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, encoding="utf-8")
     return json.loads(out.stdout)
 
 
@@ -357,4 +357,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

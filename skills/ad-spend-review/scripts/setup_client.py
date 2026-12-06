@@ -40,7 +40,7 @@ def main():
     if a.list_presets:
         out = {}
         for f in sorted(ad.PRESETS_DIR.glob("*.json")):
-            pr = json.loads(f.read_text())
+            pr = json.loads(f.read_text(encoding="utf-8"))
             out[f.stem] = {"label": pr["_label"], "for": pr["_description"], "review_days": pr["_review_days"],
                            "default_goal": pr["_goal"]}  # fmt: skip
         ad.emit(out)
@@ -63,11 +63,11 @@ def main():
     for k, v in preset.items():
         if not k.startswith("_"):
             thresholds.setdefault(k, {}).update(v)
-    (root / "client" / "thresholds.json").write_text(json.dumps(thresholds, indent=2))
+    (root / "client" / "thresholds.json").write_text(json.dumps(thresholds, indent=2), encoding="utf-8")
 
     client = {"name": a.name, "preset": a.preset, "brand": [b.strip() for b in a.brand.split(",") if b.strip()],
               "agency": a.agency, "review_days": preset["_review_days"], "default_goal": preset["_goal"]}  # fmt: skip
-    cj.write_text(json.dumps(client, indent=2))
+    cj.write_text(json.dumps(client, indent=2), encoding="utf-8")
 
     targets = root / "client" / "targets.csv"
     if not targets.exists():

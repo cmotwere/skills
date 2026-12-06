@@ -32,34 +32,34 @@ def build_messy(root: Path) -> Path:
     git(r, "init", "-q", "-b", "main")
     git(r, "remote", "add", "origin", "https://github.com/someone/demo-app.git")
     gh_token = "ghp" + "_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"   # fake, 36 chars after prefix
-    (r / "deploy.py").write_text(f'TOKEN = "{gh_token}"\n')
+    (r / "deploy.py").write_text(f'TOKEN = "{gh_token}"\n', encoding="utf-8")
     (r / "db.sqlite3").write_bytes(b"SQLite format 3\x00fake")
     commit(r, "first")
-    (r / "deploy.py").write_text('import os\nTOKEN = os.environ["DEPLOY_TOKEN"]\n')
+    (r / "deploy.py").write_text('import os\nTOKEN = os.environ["DEPLOY_TOKEN"]\n', encoding="utf-8")
     (r / "db.sqlite3").unlink()
     commit(r, "remove token and db")
 
     aws = "AK" + "IA" + "Q3WZ7K2M9P4R8T1V"
     (r / "config.py").write_text(
         f'AWS_KEY = "{aws}"\nAPI_KEY = "your-api-key-here"\nREGION = "us-east-1"\n'
-        'DB_URL = "postgres://admin:' + 'S3cretPass' + '@db.internal:5432/app"\n')
+        'DB_URL = "postgres://admin:' + 'S3cretPass' + '@db.internal:5432/app"\n', encoding="utf-8")
     (r / "app").mkdir()
     (r / "app" / "settings.py").write_text(
-        'SECRET_KEY = "django-insecure-' + "q7%m2!r9w@5t#8" + "b4n6$p1z3v0" + '"\nDEBUG = True\n')  # launch-check: ignore (test fixture)
+        'SECRET_KEY = "django-insecure-' + "q7%m2!r9w@5t#8" + "b4n6$p1z3v0" + '"\nDEBUG = True\n', encoding="utf-8")  # launch-check: ignore (test fixture)
     (r / "app" / "prod_settings.py").write_text(
-        'SECRET_KEY = "' + "k3#9vQ!t2Lp8@zR5wN7" + "mX1cB6dF0gH4jK" + '"\n')
-    (r / "manage.py").write_text("# django\n")
-    (r / ".env").write_text("DB_PASSWORD=" + "hunter2hunter2" + "\n")
+        'SECRET_KEY = "' + "k3#9vQ!t2Lp8@zR5wN7" + "mX1cB6dF0gH4jK" + '"\n', encoding="utf-8")
+    (r / "manage.py").write_text("# django\n", encoding="utf-8")
+    (r / ".env").write_text("DB_PASSWORD=" + "hunter2hunter2" + "\n", encoding="utf-8")
     (r / "venv" / "lib").mkdir(parents=True)
-    (r / "venv" / "lib" / "site.py").write_text("# venv file\n")
-    (r / "run_server.bat").write_text('cd /d "C:\\Users\\jane\\Projects\\demo"\npython manage.py runserver\n')
+    (r / "venv" / "lib" / "site.py").write_text("# venv file\n", encoding="utf-8")
+    (r / "run_server.bat").write_text('cd /d "C:\\Users\\jane\\Projects\\demo"\npython manage.py runserver\n', encoding="utf-8")
     (r / "requirements.txt").write_bytes("Django==5.2.8\n".encode("utf-16"))
     (r / "README.md").write_text(
         "```markdown\n# Demo App\n\nA small demo.\n\n## Setup\n\n```bash\n"
         "git clone https://github.com/someoneelse/demo-app.git\n```\n\n"
-        "> Add screenshots here\n\n![screenshot](docs/screen.png)\n\n```\n")
+        "> Add screenshots here\n\n![screenshot](docs/screen.png)\n\n```\n", encoding="utf-8")
     (r / "tests").mkdir()
-    (r / "tests" / "test_login.py").write_text('client.login(username="alice", password="' + "pass12345" + '")\n')
+    (r / "tests" / "test_login.py").write_text('client.login(username="alice", password="' + "pass12345" + '")\n', encoding="utf-8")
     (r / "data.bin").write_bytes(b"\x00" * 11_000_000)
     commit(r, "app")
     return r
@@ -70,10 +70,10 @@ def build_clean(root: Path) -> Path:
     r.mkdir()
     git(r, "init", "-q", "-b", "main")
     git(r, "remote", "add", "origin", "https://github.com/someone/clean-app.git")
-    (r / "app.py").write_text('import os\nAPI_KEY = os.environ.get("API_KEY", "")\nprint("hello")\n')
-    (r / "requirements.txt").write_text("requests==2.32.3\n")
-    (r / ".gitignore").write_text("venv/\n__pycache__/\n.env\n")
-    (r / "LICENSE").write_text("MIT License\n")
+    (r / "app.py").write_text('import os\nAPI_KEY = os.environ.get("API_KEY", "")\nprint("hello")\n', encoding="utf-8")
+    (r / "requirements.txt").write_text("requests==2.32.3\n", encoding="utf-8")
+    (r / ".gitignore").write_text("venv/\n__pycache__/\n.env\n", encoding="utf-8")
+    (r / "LICENSE").write_text("MIT License\n", encoding="utf-8")
     (r / "docs").mkdir()
     (r / "docs" / "screen.png").write_bytes(b"\x89PNG fake")
     (r / "README.md").write_text(
@@ -81,7 +81,7 @@ def build_clean(root: Path) -> Path:
         "can be laid out with a README, a license, a gitignore and a pinned requirements file so that "
         "anyone can clone it and run it in under a minute.\n\n![screenshot](docs/screen.png)\n\n"
         "## Setup\n\n```bash\ngit clone https://github.com/someone/clean-app.git\ncd clean-app\n"
-        "pip install -r requirements.txt\npython app.py\n```\n\n## License\n\nMIT\n")
+        "pip install -r requirements.txt\npython app.py\n```\n\n## License\n\nMIT\n", encoding="utf-8")
     commit(r, "init")
     return r
 
@@ -162,4 +162,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

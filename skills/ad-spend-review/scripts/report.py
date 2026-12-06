@@ -170,7 +170,7 @@ def main():
     p.add_argument("--agency", default="", help="HTML: shown as 'Prepared by'")
     a = p.parse_args()
 
-    f = json.loads(Path(a.findings).read_text())
+    f = json.loads(Path(a.findings).read_text(encoding="utf-8"))
     per, t, pt, c = f["period"], f["totals"], f["prior_totals"] or {}, f["counts"]
     L = [f"# Ad spend review{' — ' + a.client if a.client else ''}", "",
          f"**Period:** {per['from']} to {per['to']} ({per['days']} days), compared with {per['compared_with']['from']} to "

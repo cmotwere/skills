@@ -15,6 +15,10 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
+for _stream in (sys.stdout, sys.stderr):  # print UTF-8 even on a cp1252 Windows console
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8")
+
 METRIC_COLUMNS = ["platform", "date", "campaign_id", "campaign_name", "spend", "clicks", "impressions",
                   "conversions", "revenue", "reach", "frequency"]  # fmt: skip
 
@@ -59,13 +63,13 @@ def load_preset(name: str) -> dict:
     path = PRESETS_DIR / f"{name}.json"
     if not path.exists():
         die(f"Unknown preset {name!r}. Choose from: {', '.join(sorted(p.stem for p in PRESETS_DIR.glob('*.json')))}")
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def load_thresholds(path: str | None) -> dict:
     cfg = json.loads(json.dumps(DEFAULT_THRESHOLDS))
     if path and Path(path).exists():
-        for key, values in json.loads(Path(path).read_text()).items():
+        for key, values in json.loads(Path(path).read_text(encoding="utf-8")).items():
             if key.startswith("_"):
                 continue
             cfg.setdefault(key, {}).update(values)

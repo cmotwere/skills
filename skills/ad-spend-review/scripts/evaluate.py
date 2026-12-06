@@ -279,7 +279,7 @@ def main():
     }  # fmt: skip
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out).write_text(__import__("json").dumps(result, indent=2, default=str))
+        Path(a.out).write_text(__import__("json").dumps(result, indent=2, default=str), encoding="utf-8")
     ad.emit({k: result[k] for k in ("period", "totals", "counts", "data_notes")} |
             {"findings": [f"[{f['severity']}] {f['campaign_name']}: {f['message']}" for f in findings],
              "saved_to": a.out or "(not saved: pass --out)"})  # fmt: skip

@@ -719,4 +719,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

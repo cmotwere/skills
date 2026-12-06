@@ -20,20 +20,26 @@ jobs:
           - { os: ubuntu-latest, python: "3.13", experimental: false }
           - { os: windows-latest, python: "3.12", experimental: true }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
+      # uv can install any Python version on any runner, including 3.9, which newer runner images
+      # no longer offer through actions/setup-python.
+      - uses: astral-sh/setup-uv@v6
+      - name: Install Python ${{ matrix.python }}
+        shell: bash
+        run: |
+          uv python install "${{ matrix.python }}"
+          echo "PY=$(uv python find "${{ matrix.python }}")" >> "$GITHUB_ENV"
       - name: Run every skill's self-test
         shell: bash
         run: |
+          "$PY" --version
           status=0
           for s in skills/*/ templates/skill-template/; do
             name=$(basename "$s")
             printf '%-26s ' "$name"
-            if out=$(python "$s/scripts/selftest.py" 2>&1); then
+            if out=$("$PY" "$s/scripts/selftest.py" 2>&1); then
               echo "$out" | tail -1
             else
               echo "FAILED"
@@ -45,4 +51,4 @@ jobs:
       - name: The repo passes its own launch check
         if: matrix.os == 'ubuntu-latest'
         shell: bash
-        run: python skills/repo-launch-check/scripts/launch_check.py . --history --out "$RUNNER_TEMP/launch" --fail-on high
+        run: '"$PY" skills/repo-launch-check/scripts/launch_check.py . --history --out "$RUNNER_TEMP/launch" --fail-on high'

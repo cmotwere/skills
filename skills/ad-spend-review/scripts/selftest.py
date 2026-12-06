@@ -22,7 +22,7 @@ SAMPLE = HERE.parent / "assets" / "sample"
 
 
 def sh(*args):
-    r = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True, encoding="utf-8")
     if r.returncode:
         print(r.stderr or r.stdout)
         sys.exit(f"selftest: {args[0]} failed")
@@ -42,7 +42,7 @@ def main():
         shutil.copy(SAMPLE / f, client / "exports" / f)
     res = sh(HERE / "run_review.py", "--client-dir", client, "--from", "2026-10-22", "--to", "2026-10-28")
 
-    findings = json.loads((client / "work" / "findings_2026-10-28.json").read_text())["findings"]
+    findings = json.loads((client / "work" / "findings_2026-10-28.json").read_text(encoding="utf-8"))["findings"]
     has = lambda camp, metric, sev=None: any(  # noqa: E731
         x["campaign_name"] == camp and x["metric"] == metric and (sev is None or x["severity"] == sev) for x in findings)
     html = (client / "out" / "2026-10-28_review.html").read_text(encoding="utf-8")
@@ -70,4 +70,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     main()

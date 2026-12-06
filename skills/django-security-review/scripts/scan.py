@@ -207,7 +207,7 @@ class Scanner:
             return None
         try:
             out = subprocess.run(["git", "-C", str(self.root), "ls-files"], capture_output=True,
-                                 text=True, timeout=30, check=True).stdout
+                                 text=True, timeout=30, check=True, encoding="utf-8").stdout
             return set(out.splitlines())
         except (OSError, subprocess.SubprocessError):
             return None
@@ -547,4 +547,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

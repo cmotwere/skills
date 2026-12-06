@@ -18,7 +18,7 @@ SAMPLE = HERE.parent / "assets" / "sample_project"
 
 
 def run(*args):
-    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True, encoding="utf-8")
     try:
         return p.returncode, json.loads(p.stdout)
     except json.JSONDecodeError:
@@ -77,7 +77,7 @@ def main() -> int:
                     "settings_snippet.py", "DEPLOY.md"}
         check("all six files written", expected <= {p.name for p in out.iterdir()})
 
-        unit = (out / "sample-site.service").read_text()
+        unit = (out / "sample-site.service").read_text(encoding="utf-8")
         check("unit binds Gunicorn to 127.0.0.1:8011",
               "--bind 127.0.0.1:8011" in unit and "mysite.wsgi:application" in unit)
         check("unit runs as the deploy user and loads the env file",
@@ -85,26 +85,26 @@ def main() -> int:
         check("unit has Unit, Service and Install sections",
               all(s in unit for s in ("[Unit]", "[Service]", "[Install]")))
 
-        caddy = (out / "Caddyfile.sample-site").read_text()
+        caddy = (out / "Caddyfile.sample-site").read_text(encoding="utf-8")
         check("Caddy block lists both domains", "example.com, www.example.com {" in caddy)
         check("Caddy block proxies to the same port", "reverse_proxy 127.0.0.1:8011" in caddy)
         check("Caddy serves static and media from the checkout",
               "/var/www/sample-site/app/staticfiles" in caddy and "/var/www/sample-site/app/media" in caddy)
         check("Caddy braces are balanced", caddy.count("{") == caddy.count("}"))
 
-        env = (out / "env.example").read_text()
+        env = (out / "env.example").read_text(encoding="utf-8")
         check("env.example has a placeholder, not a real secret", "CHANGE_ME_SECRET" in env)
         check("env.example sets hosts and CSRF origins",
               "DJANGO_ALLOWED_HOSTS=example.com,www.example.com" in env
               and "https://example.com,https://www.example.com" in env)
 
-        sh = (out / "redeploy.sh").read_text()
+        sh = (out / "redeploy.sh").read_text(encoding="utf-8")
         check("redeploy.sh has a health check and fails loudly", "set -euo pipefail" in sh and "http_code" in sh)
         if shutil.which("bash"):
             r = subprocess.run(["bash", "-n", str(out / "redeploy.sh")], capture_output=True)
             check("redeploy.sh passes bash syntax check", r.returncode == 0)
 
-        docs = (out / "DEPLOY.md").read_text()
+        docs = (out / "DEPLOY.md").read_text(encoding="utf-8")
         all_text = unit + caddy + env + sh + docs
         check("no unfilled placeholders", not re.search(r"\{\w+\}|\{\{|\}\}", all_text.replace("%{http_code}", "")))
         check("DEPLOY.md backs up the Caddyfile and validates before reload",
@@ -119,4 +119,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())

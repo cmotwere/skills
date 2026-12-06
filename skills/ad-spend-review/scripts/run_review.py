@@ -31,7 +31,7 @@ SEARCH_TERMS_NOTE = "Search term reports are imported but not analysed: search-t
 
 def run(script: str, *args: str, allow_fail: bool = False) -> dict:
     cmd = [sys.executable, str(HERE / script), *args]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     if res.returncode != 0 and not allow_fail:
         ad.die(f"{script} failed:\n{res.stderr.strip() or res.stdout.strip()}")
     try:
@@ -56,7 +56,7 @@ def main():
     cj = cdir / "client.json"
     if not cj.exists():
         ad.die(f"No {cj}. Run setup_client.py first.")
-    client = json.loads(cj.read_text())
+    client = json.loads(cj.read_text(encoding="utf-8"))
     thresholds, targets = cdir / "thresholds.json", cdir / "targets.csv"
     steps = {}
 
@@ -108,4 +108,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     main()

@@ -39,7 +39,7 @@ def build_sqlite(path: Path):
         discount_pct REAL);
     """)
     for t in ("customers", "products", "orders"):
-        with (ASSETS / "shop_csv" / f"{t}.csv").open(newline="") as f:
+        with (ASSETS / "shop_csv" / f"{t}.csv").open(newline="", encoding="utf-8") as f:
             rows = list(csv.reader(f))
         con.executemany(f"INSERT INTO {t} VALUES ({','.join('?' * len(rows[0]))})",
                         [[x or None for x in r] for r in rows[1:]])
@@ -164,4 +164,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):  # print UTF-8 even on a cp1252 Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
