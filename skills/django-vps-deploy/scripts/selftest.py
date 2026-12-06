@@ -25,6 +25,26 @@ def run(*args):
         return p.returncode, {"raw": p.stdout + p.stderr}
 
 
+def working_bash():
+    """A bash that actually runs. On Windows, 'bash' can be the WSL launcher in System32, which fails when no
+    Linux distribution is installed, so Git for Windows' bash is preferred there."""
+    candidates = []
+    if sys.platform == "win32" and shutil.which("git"):
+        git_root = Path(shutil.which("git")).resolve().parent.parent
+        candidates += [git_root / "bin" / "bash.exe", git_root / "usr" / "bin" / "bash.exe"]
+    if shutil.which("bash"):
+        candidates.append(Path(shutil.which("bash")))
+    for c in candidates:
+        if not c.exists() or (sys.platform == "win32" and "system32" in str(c).lower()):
+            continue
+        try:
+            if subprocess.run([str(c), "-c", "exit 0"], capture_output=True, timeout=30).returncode == 0:
+                return str(c)
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return None
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="django_vps_selftest_"))
     results = []
@@ -100,9 +120,12 @@ def main() -> int:
 
         sh = (out / "redeploy.sh").read_text(encoding="utf-8")
         check("redeploy.sh has a health check and fails loudly", "set -euo pipefail" in sh and "http_code" in sh)
-        if shutil.which("bash"):
-            r = subprocess.run(["bash", "-n", str(out / "redeploy.sh")], capture_output=True)
-            check("redeploy.sh passes bash syntax check", r.returncode == 0)
+        bash = working_bash()
+        if bash:   # the script goes in on stdin, so a Windows path never reaches bash
+            r = subprocess.run([bash, "-n"], input=sh.encode("utf-8"), capture_output=True)
+            check("redeploy.sh passes bash syntax check", r.returncode == 0 or print("   ", r.stderr.decode(errors="replace")))
+        else:
+            print("SKIP  redeploy.sh bash syntax check (no working bash on this machine)")
 
         docs = (out / "DEPLOY.md").read_text(encoding="utf-8")
         all_text = unit + caddy + env + sh + docs
