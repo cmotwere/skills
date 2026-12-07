@@ -18,7 +18,7 @@ npx skills add cmotwere/skills --skill django-security-review
 Or copy this folder into `~/.claude/skills/django-security-review/` (Claude Code), or zip it and upload it in claude.ai
 under Settings → Capabilities → Skills. Needs Python 3.9 or newer (git for repository checks); no packages to install.
 
-Check it works on your machine: `python scripts/selftest.py` should print **33/33 checks passed**.
+Check it works on your machine: `python scripts/selftest.py` should print **61/61 checks passed**.
 
 ## Ask it
 
@@ -30,14 +30,15 @@ Check it works on your machine: `python scripts/selftest.py` should print **33/3
 
 | Area | Examples |
 |---|---|
-| **Settings** | `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, CSRF and security middleware, secure cookies, HTTPS, database passwords, CORS, password validators |
+| **Settings** | `DEBUG`, `SECRET_KEY` and `ALLOWED_HOSTS`, including risky defaults like `os.environ.get("SECRET_KEY", "dev-key")`; middleware, secure and HttpOnly cookies, HTTPS, database passwords, weak password hashers, CORS (and CORS with credentials), CSRF trusted origins, Django REST framework default permissions, debug toolbar |
 | **SQL injection** | parses the code and follows a query built with f-strings, `+`, `+=`, `%` or `.format()` through variables to `execute()`, `.raw()`, `.extra()` or `RawSQL()`. Parameterised queries are never flagged. |
-| **Other code** | `@csrf_exempt`, `mark_safe` and `\|safe`, `eval`, `pickle`, `shell=True`, hard-coded API keys, open redirects |
+| **Other code** | XSS (`mark_safe`, `\|safe`, request data in `HttpResponse`), mass assignment (`create(**request.POST)`, `fields = "__all__"`), SSRF, path traversal, unverified JWTs, `verify=False`, `random` used for tokens, `eval`/`pickle`, unhardened XML parsing, hard-coded API keys (masked), open redirects, `@csrf_exempt`, admin at `/admin/` |
 | **Repository** | committed `.env` files, databases and virtualenvs |
-| **Dependencies** | Django versions past their support period, UTF-16 requirements files |
+| **Dependencies** | Django versions past their support period or ending soon, lower bounds that allow them, in `requirements.txt`, `pyproject.toml` or `Pipfile` |
 
-Findings in development settings files (`local.py`, `dev.py`) and credentials in test files are
-downgraded automatically.
+**Severity with context:** a real key or password committed to git is critical; development settings, tests and
+migrations are low; CORS allow-all is worse with credentials. Each finding also has a category, its OWASP Top 10
+(2021) area and a confidence (certain, likely, needs review), so you know which ones to double-check.
 
 ## How it relates to `manage.py check --deploy`
 
@@ -47,8 +48,10 @@ repository and dependency problems. Run both when you can.
 
 ## What you get
 
-`report.md` and `findings.json`. See a real one: [examples/sample_report.md](examples/sample_report.md)
-(a sample project with planted problems). For CI: `--fail-on high` exits with code 1 on high or critical findings.
+`report.md` and `report.html`: a verdict, a "fix these first" list, findings by category with OWASP areas, and each
+finding grouped (one item for the same issue in five views) with the file, line and fix. Plus `findings.json`.
+See a real one: [examples/sample_report.md](examples/sample_report.md) · [.html](examples/sample_report.html) (a sample project with planted problems).
+For CI: `--fail-on high` exits with code 1 on high or critical findings, and `--sarif` feeds GitHub code scanning.
 
 ## What it never does
 

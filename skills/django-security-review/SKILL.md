@@ -1,6 +1,6 @@
 ---
 name: django-security-review
-description: Security review of a Django project before it ships or goes public on GitHub. Scans settings (DEBUG, SECRET_KEY, ALLOWED_HOSTS, middleware, cookies, HTTPS, database passwords, CORS), code (SQL injection, CSRF exemptions, XSS via mark_safe or |safe, eval/pickle/shell=True, hard-coded API keys, open redirects), the git repo (committed .env, database files, virtualenvs) and the Django version. Writes a prioritised report with a fix for every finding. Use when asked to check, audit or harden a Django app, review settings.py, or check a repo before making it public or deploying it.
+description: Security review of a Django project before it ships or goes public on GitHub. Scans settings (DEBUG, SECRET_KEY including env fallbacks, ALLOWED_HOSTS, middleware, cookies, HTTPS, password hashers, CORS, CSRF trusted origins, Django REST framework permissions), code (SQL injection traced through variables, XSS, mass assignment, SSRF, path traversal, unverified JWTs, disabled TLS checks, weak randomness, eval/pickle, hard-coded API keys, open redirects), the git repo (committed .env and databases) and the Django version. Writes a prioritised report with a verdict, categories, OWASP Top 10 mapping, confidence and a fix for every finding. Use when asked to check, audit or harden a Django app, review settings.py, or check a repo before making it public or deploying it.
 ---
 
 # Django security review
@@ -10,7 +10,7 @@ Fixes are proposed and only applied when the person agrees.
 
 The scanner is `scripts/scan.py` (Python 3.9+ standard library only). It parses settings with Python's
 `ast` module, so it reads values without executing anything. First time on a machine? Run
-`python scripts/selftest.py`. It should print 33/33 checks passed (31 if git isn't installed).
+`python scripts/selftest.py`. It should print 61/61 checks passed (fewer if git isn't installed).
 
 ## 1. Run the scan
 
@@ -20,8 +20,8 @@ Point it at the folder that contains `manage.py`, or the repo root:
 python scripts/scan.py path/to/project --out path/to/project-security-review
 ```
 
-It prints a JSON summary (counts per severity and the top findings) and writes `report.md` and
-`findings.json` to `--out`. Keep the output folder outside the repo, or add it to `.gitignore`.
+It prints a JSON summary (a `verdict`, counts per severity, `fix_first`, how many findings `needs_review`) and
+writes `report.md`, `report.html` and `findings.json` to `--out`. Add `--sarif file.sarif` for GitHub code scanning. Keep the output folder outside the repo, or add it to `.gitignore`.
 
 Repository checks (committed `.env`, database files, virtualenvs) only run when the project is a
 git repo and `git` is installed. The summary's `git_checks` field says whether they ran.
@@ -29,17 +29,21 @@ git repo and `git` is installed. The summary's `git_checks` field says whether t
 ## 2. Explain what matters
 
 Read `findings.json`, then tell the person, in this order:
-1. **Critical and high findings first**, each in one plain sentence: what it is, why it matters
-   for *their* project, and the fix. Group repeats (e.g. "C05 appears in 3 files").
+0. **The verdict** from the summary, in one line.
+1. **Critical and high findings first** (the report's "Fix these first" list), each in one plain sentence: what
+   it is, why it matters for *their* project, and the fix. Repeats are already grouped ("C02 in 5 places").
 2. **Medium findings** briefly.
 3. **Low findings** as a short list, or skip them if there are many higher ones.
 
 Rules for the explanation:
 - **Use only what the scan found.** Don't add issues from general knowledge as if the scan found
   them. If you notice something else while reading code, label it clearly as your own observation.
-- **Watch for false positives.** The code checks are pattern-based. Before reporting a C02/C03/C04/C05
-  finding as real, open the file and look at the line. A `|safe` on content the developer controls
-  (a CMS field only admins edit) is a judgement call, not a definite bug; say so.
+- **Watch for false positives.** Each finding has a `confidence`. "certain" comes from a setting or a file;
+  "likely" and "needs review" come from code patterns. Before reporting a code finding as real, open the file
+  and look at the line. A `|safe` on content the developer controls (a CMS field only admins edit), or
+  `fields = "__all__"` on a staff-only form, is a judgement call, not a definite bug; say so.
+- **Severity already reflects context**: committed real secrets are critical, development settings, tests and
+  migrations are low. Don't re-raise downgraded findings unless the person says that file runs in production.
 - **Development settings:** findings in files named like `local.py`, `dev.py`, `test.py` are downgraded
   to low. Ask which settings file production uses if it isn't clear.
 - **Secrets already committed:** if S02, S07, C05 or R02 fired and the repo has ever been pushed, say
