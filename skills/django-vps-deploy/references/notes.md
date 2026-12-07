@@ -2,16 +2,47 @@
 
 ## Several apps on one server
 
-Each app gets its own service name, port, app root and Caddy block. Keep a list, e.g. in a comment at
-the top of `/etc/caddy/Caddyfile`:
+Each app gets its own service name, port, app root and site config. Generate them together so clashes are
+caught before anything reaches the server:
 
-```
-# portfolio   :8001  /var/www/portfolio
-# shop-web  :8002  /var/www/shop-web
+```bash
+python scripts/generate.py --config apps.json      # writes each app's deploy/ and SERVER.md
 ```
 
-See what's already listening: `ss -ltnp | grep 127.0.0.1`. List Gunicorn services:
-`systemctl list-units --type=service | grep -i gunicorn`.
+On the server, `server-check.sh` (step 1 of every DEPLOY.md) reads `/var/www/APPS.tsv`, the registry each guide's
+last step appends to, and checks what's actually listening, running and configured. To see everything by hand:
+`cat /var/www/APPS.tsv`, `ss -ltnp | grep 127.0.0.1`, `systemctl list-units --type=service | grep -i gunicorn`,
+`docker compose ls`.
+
+**Memory:** `--memory 512M` sets systemd's `MemoryMax` (or Compose's `mem_limit`). An app over its limit is
+restarted instead of pushing the others into swap. Watch use with `systemd-cgtop` or `docker stats --no-stream`.
+
+**One web server:** Caddy and Nginx can't both listen on ports 80 and 443. Pick the one already running; apps.json
+refuses a mix.
+
+## Docker
+
+- The image is built from `deploy/Dockerfile` (python:3.12-slim; change the version on the first line if your
+  app needs another). It runs as user 1000, never root.
+- The container listens on 8000 inside; Compose publishes it on `127.0.0.1:PORT` only, so it isn't reachable from
+  the internet except through the web server.
+- `migrate` and `collectstatic` run each time the container starts (`docker-entrypoint.sh`).
+- Static and media files are written to `/var/www/NAME/static` and `/var/www/NAME/media` on the host, which the web
+  server serves directly. Those folders must be owned by uid 1000.
+- SQLite must live in `/var/www/NAME/data` (mounted at `/data`), or every rebuild starts with an empty database.
+  `settings_snippet.py` reads its path from `DJANGO_SQLITE_PATH`.
+- psycopg2 (not `psycopg[binary]` or `psycopg2-binary`) needs build tools in the image: add
+  `RUN apt-get update && apt-get install -y --no-install-recommends gcc libpq-dev` before `pip install`.
+- Disk: old images pile up after many redeploys; `docker image prune` removes the unused ones.
+
+## Nginx
+
+- Debian/Ubuntu's Nginx reads `/etc/nginx/sites-enabled/`; the guide copies the site to `sites-available/NAME` and
+  links it.
+- certbot (`python3-certbot-nginx`) edits only this site's file to add HTTPS and the redirect, and installs a timer
+  that renews certificates. Test renewal with `sudo certbot renew --dry-run`.
+- Nginx runs as `www-data` and must be able to read the static folder. `/var/www/...` is readable by default; a
+  folder under someone's home usually isn't (`namei -l PATH` shows which folder blocks it).
 
 ## PostgreSQL instead of SQLite
 

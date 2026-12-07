@@ -21,7 +21,7 @@ with its own self-test.
 | [**csv-insights**](skills/csv-insights) | Analysts handed a messy export | *"What's wrong with this CSV?"* | Data-quality report with charts, suggested fixes, correlations and trends, a cleaned copy and a log of every change |
 | [**data-dictionary**](skills/data-dictionary) | Documenting a dataset, database or Django app | *"Document this database."* | Field-by-field dictionary, ER diagram, broken links, data-quality notes, personal data found by name and value |
 | [**django-security-review**](skills/django-security-review) | Django developers before deploy or release | *"Review my Django project's security."* | Verdict and prioritised findings with file, line, fix and OWASP area: settings, SQL injection, SSRF, secrets |
-| [**django-vps-deploy**](skills/django-vps-deploy) | Moving from `runserver` to your own server | *"Deploy this app to my VPS."* | systemd, Caddy and env files, a filled-in guide, one-command redeploys |
+| [**django-vps-deploy**](skills/django-vps-deploy) | Moving from `runserver` to your own server | *"Deploy this app to my VPS."* | systemd or Docker, Caddy or Nginx, a filled-in guide, one-command redeploys, several apps per server |
 | [**ad-spend-review**](skills/ad-spend-review) | Freelance marketers and small agencies | *"Review last week's ad spend."* | Client-ready report across Google, Meta/Instagram, TikTok, LinkedIn, Amazon and more: cost vs target, tracking breaks, weak placements, hidden winners |
 
 ## See what they produce

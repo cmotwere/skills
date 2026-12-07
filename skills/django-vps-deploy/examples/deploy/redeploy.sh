@@ -32,7 +32,8 @@ fi
 
 code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $HOST" "http://127.0.0.1:$PORT/" || echo 000)
 if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then
-    echo "!! App answered HTTP $code. Check: sudo journalctl -u $SERVICE -n 50 --no-pager"
+    echo "!! App answered HTTP $code."
+    echo "Check: sudo journalctl -u $SERVICE -n 50 --no-pager"
     exit 1
 fi
 echo "OK: $SERVICE is running (HTTP $code). Live at https://$HOST"

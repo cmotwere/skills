@@ -15,6 +15,9 @@ ExecStart=/var/www/sample-site/venv/bin/gunicorn mysite.wsgi:application \
     --error-logfile -
 Restart=on-failure
 RestartSec=5
+# keep this app from affecting the others on the server
+NoNewPrivileges=true
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+{
+  "defaults": {"user": "deploy", "proxy": "caddy", "memory": "512M"},
+  "apps": [
+    {"project": "sample-site", "name": "shop-web", "domain": "shop.example.com",
+     "repo": "https://github.com/someone/shop.git", "port": 8001, "out": "sample-site/deploy-multi"},
+    {"project": "blog", "name": "blog-web", "domain": "blog.example.com",
+     "repo": "https://github.com/someone/blog.git", "port": 8002, "runtime": "docker", "out": "blog/deploy-multi"}
+  ]
+}

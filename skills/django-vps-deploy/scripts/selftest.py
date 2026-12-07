@@ -94,8 +94,8 @@ def main() -> int:
         check("generate succeeds on the sample", code == 0 and g.get("ok"))
         out = proj / "deploy"
         expected = {"sample-site.service", "Caddyfile.sample-site", "env.example", "redeploy.sh",
-                    "settings_snippet.py", "DEPLOY.md"}
-        check("all six files written", expected <= {p.name for p in out.iterdir()})
+                    "settings_snippet.py", "DEPLOY.md", "server-check.sh"}
+        check("all seven files written", expected <= {p.name for p in out.iterdir()})
 
         unit = (out / "sample-site.service").read_text(encoding="utf-8")
         check("unit binds Gunicorn to 127.0.0.1:8011",
@@ -132,7 +132,105 @@ def main() -> int:
         check("no unfilled placeholders", not re.search(r"\{\w+\}|\{\{|\}\}", all_text.replace("%{http_code}", "")))
         check("DEPLOY.md backs up the Caddyfile and validates before reload",
               "Caddyfile.bak" in docs and "caddy validate" in docs)
-        check("DEPLOY.md checks the port is free first", "ss -ltn" in docs)
+        chk = (out / "server-check.sh").read_text(encoding="utf-8")
+        check("server-check.sh checks port, service, domain, folder and the other web server",
+              all(x in chk for x in ('ss -ltn', 'list-unit-files "$NAME.service"', "/etc/caddy/Caddyfile",
+                                     "sites-enabled", '[ -d "$APP_ROOT" ]', "systemctl is-active --quiet nginx")))
+        check("DEPLOY.md runs server-check first and registers the app last",
+              docs.index("server-check.sh") < docs.index("git clone") and "/var/www/APPS.tsv" in docs
+              and "raw.githubusercontent.com/someone/sample-site/main/deploy/server-check.sh" in docs)
+        check("systemd unit isolates the app (NoNewPrivileges, PrivateTmp)",
+              "NoNewPrivileges=true" in unit and "PrivateTmp=true" in unit and "MemoryMax" not in unit)
+        if bash:
+            r = subprocess.run([bash, "-n"], input=chk.encode("utf-8"), capture_output=True)
+            check("server-check.sh passes bash syntax check", r.returncode == 0 or print("   ", r.stderr.decode(errors="replace")))
+
+        # ---- Nginx instead of Caddy, with a memory limit
+        code, gn = run(HERE / "generate.py", proj, "--name", "nginx-site", "--domain", "example.org,www.example.org",
+                       "--repo", "https://github.com/someone/x.git", "--user", "deploy", "--port", "8021",
+                       "--proxy", "nginx", "--memory", "512M", "--out", proj / "deploy-nginx")
+        ng = (proj / "deploy-nginx" / "nginx.nginx-site.conf").read_text(encoding="utf-8")
+        ndocs = (proj / "deploy-nginx" / "DEPLOY.md").read_text(encoding="utf-8")
+        check("nginx: server block with both names, proxying to the port",
+              code == 0 and "server_name example.org www.example.org;" in ng and "proxy_pass http://127.0.0.1:8021;" in ng)
+        check("nginx: forwards the protocol so Django sees HTTPS", "X-Forwarded-Proto $scheme" in ng)
+        check("nginx: static served by alias with a trailing slash",
+              "alias /var/www/nginx-site/app/staticfiles/;" in ng and "location /static/ {" in ng)
+        check("nginx: braces balanced, every directive ends with ;",
+              ng.count("{") == ng.count("}") and all(l.strip().endswith((";", "{", "}")) for l in ng.splitlines()
+                                                      if l.strip() and not l.strip().startswith("#")))
+        check("nginx DEPLOY.md: sites-enabled link, nginx -t before reload, certbot for HTTPS",
+              "sites-enabled/nginx-site" in ndocs and ndocs.index("nginx -t") < ndocs.index("reload nginx")
+              and "certbot --nginx -d example.org -d www.example.org" in ndocs and "Caddyfile" not in ndocs)
+        check("memory limit in the unit", "MemoryMax=512M" in
+              (proj / "deploy-nginx" / "nginx-site.service").read_text(encoding="utf-8"))
+
+        # ---- Docker
+        code, gd = run(HERE / "generate.py", proj, "--name", "docker-site", "--domain", "example.net",
+                       "--repo", "https://github.com/someone/x.git", "--user", "deploy", "--port", "8031",
+                       "--runtime", "docker", "--memory", "1G", "--out", proj / "deploy-docker")
+        dd = proj / "deploy-docker"
+        names = {p.name for p in dd.iterdir()} if dd.exists() else set()
+        check("docker: Dockerfile, compose.yaml, entrypoint and dockerignore written, no systemd unit",
+              code == 0 and {"Dockerfile", "compose.yaml", "docker-entrypoint.sh", "Dockerfile.dockerignore"} <= names
+              and not any(n.endswith(".service") for n in names))
+        df = (dd / "Dockerfile").read_text(encoding="utf-8")
+        check("docker: image runs as an unprivileged user, Gunicorn on 8000",
+              "USER app" in df and '"--bind", "0.0.0.0:8000"' in df and "mysite.wsgi:application" in df)
+        comp = (dd / "compose.yaml").read_text(encoding="utf-8")
+        check("docker: port published on 127.0.0.1 only", '"127.0.0.1:8031:8000"' in comp)
+        check("docker: static, media and the SQLite folder mounted from the host",
+              "/var/www/docker-site/static:/app/staticfiles" in comp and "/var/www/docker-site/media:/app/media" in comp
+              and "/var/www/docker-site/data:/data" in comp)
+        check("docker: build context is the repo root, env file and memory limit set",
+              "context: ..\n" in comp and "dockerfile: deploy-docker/Dockerfile" in comp
+              and "env_file: /var/www/docker-site/.env" in comp and "mem_limit: 1g" in comp)
+        check("docker: .env, .git and the database kept out of the image",
+              all(x in (dd / "Dockerfile.dockerignore").read_text(encoding="utf-8").split() for x in (".env", ".git", "db.sqlite3")))
+        ep = (dd / "docker-entrypoint.sh").read_text(encoding="utf-8")
+        check("docker: entrypoint migrates, collects static, then hands over to Gunicorn",
+              ep.index("migrate") < ep.index("collectstatic") < ep.index('exec "$@"'))
+        dsh = (dd / "redeploy.sh").read_text(encoding="utf-8")
+        check("docker: redeploy rebuilds with its own project name and checks health",
+              '-p "docker-site" up -d --build' in dsh and "http_code" in dsh)
+        caddy_d = (dd / "Caddyfile.docker-site").read_text(encoding="utf-8")
+        check("docker: Caddy serves static from the host folder", "root * /var/www/docker-site/static" in caddy_d)
+        snip = (dd / "settings_snippet.py").read_text(encoding="utf-8")
+        check("docker: SQLite moved to the mounted folder", "DJANGO_SQLITE_PATH" in snip
+              and "DJANGO_SQLITE_PATH=/data/db.sqlite3" in (dd / "env.example").read_text(encoding="utf-8"))
+        if bash:
+            r1 = subprocess.run([bash, "-n"], input=dsh.encode("utf-8"), capture_output=True)
+            r2 = subprocess.run([bash, "-n"], input=ep.encode("utf-8"), capture_output=True)
+            check("docker: redeploy.sh and entrypoint pass a syntax check", r1.returncode == 0 and r2.returncode == 0)
+
+        # ---- several apps on one server
+        proj2 = tmp / "site2"
+        shutil.copytree(proj, proj2)
+        cfg = {"defaults": {"user": "deploy", "proxy": "caddy", "memory": "512M"},
+               "apps": [{"project": "site", "name": "shop-web", "domain": "shop.example.com",
+                         "repo": "https://github.com/someone/shop.git", "port": 8001, "out": "site/deploy-multi"},
+                        {"project": "site2", "name": "blog-web", "domain": "blog.example.com",
+                         "repo": "https://github.com/someone/blog.git", "port": 8002, "runtime": "docker",
+                         "out": "site2/deploy-multi"}]}
+        (tmp / "apps.json").write_text(json.dumps(cfg), encoding="utf-8")
+        code, gm = run(HERE / "generate.py", "--config", tmp / "apps.json")
+        server_md = (tmp / "SERVER.md").read_text(encoding="utf-8") if (tmp / "SERVER.md").exists() else ""
+        check("several apps: both generated, SERVER.md lists them by port",
+              code == 0 and set(gm.get("apps", {})) == {"shop-web", "blog-web"}
+              and server_md.index("shop-web") < server_md.index("blog-web") and "| 8002 | docker |" in server_md)
+        check("several apps: one command to update each, memory limits explained",
+              "deploy-multi/redeploy.sh   # blog-web" in server_md and "shop-web 512M" in server_md)
+        cfg["apps"][1]["port"] = 8001
+        cfg["apps"][1]["domain"] = "shop.example.com"
+        (tmp / "apps.json").write_text(json.dumps(cfg), encoding="utf-8")
+        code, gx = run(HERE / "generate.py", "--config", tmp / "apps.json")
+        errs = " ".join(gx.get("errors", []))
+        check("several apps: clashing port and domain refused", code == 1 and "same port" in errs and "shop.example.com" in errs)
+        cfg["apps"][1].update(port=8002, domain="blog.example.com", proxy="nginx")
+        (tmp / "apps.json").write_text(json.dumps(cfg), encoding="utf-8")
+        code, gy = run(HERE / "generate.py", "--config", tmp / "apps.json")
+        check("several apps: mixing Caddy and Nginx on one server refused",
+              code == 1 and "same --proxy" in " ".join(gy.get("errors", [])))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

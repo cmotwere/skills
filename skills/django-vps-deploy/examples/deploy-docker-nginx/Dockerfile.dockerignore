@@ -1,0 +1,14 @@
+# Kept out of the image (Docker reads this file because it sits next to the Dockerfile)
+.git
+.env
+.env.*
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+db.sqlite3
+*.sqlite3
+media/
+staticfiles/
+node_modules/
