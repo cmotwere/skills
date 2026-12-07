@@ -5,9 +5,9 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-2ea44f)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Six open-source [Agent Skills](https://agentskills.io) for Claude Code, claude.ai, Codex, Cursor and other
-agents that support the `SKILL.md` format. Each one handles a real job: checking data, securing and deploying
-Django apps, making repos safe to publish, and reviewing ad spend.
+Seven open-source [Agent Skills](https://agentskills.io) for Claude Code, claude.ai, Codex, Cursor and other
+agents that support the `SKILL.md` format. Each one handles a real job: cleaning up generic writing, checking
+data, securing and deploying Django apps, making repos safe to publish, and reviewing ad spend.
 
 **The rule behind all of them:** a script does the checking and the agent explains the results. The same
 input always gives the same findings, every number comes from your data, and every skill proves it works
@@ -17,6 +17,7 @@ with its own self-test.
 
 | Skill | Best for | Ask it | You get |
 |---|---|---|---|
+| [**writing-cleaner**](skills/writing-cleaner) | Anyone editing a post, email, cover letter or README | *"Make this sound less like AI."* | A 0-100 score from 60+ generic-writing patterns, every one highlighted, a rewrite and a before/after check |
 | [**repo-launch-check**](skills/repo-launch-check) | Anyone about to make a repo public or share it with recruiters | *"Is this repo safe to make public?"* | READY / NOT READY verdict: 39 kinds of leaked keys (incl. git history), committed `.env` and databases, README and license gaps; runs in CI |
 | [**csv-insights**](skills/csv-insights) | Analysts handed a messy export | *"What's wrong with this CSV?"* | Data-quality report with charts, suggested fixes, correlations and trends, a cleaned copy and a log of every change |
 | [**data-dictionary**](skills/data-dictionary) | Documenting a dataset, database or Django app | *"Document this database."* | Field-by-field dictionary, ER diagram, broken links, data-quality notes, personal data found by name and value |
@@ -27,6 +28,10 @@ with its own self-test.
 ## See what they produce
 
 <table>
+<tr>
+<td width="50%"><a href="skills/writing-cleaner"><img src="docs/images/writing-cleaner.png" alt="writing-cleaner report"></a><br><b>writing-cleaner</b>: a generic post scored 20/100, every pattern highlighted; its rewrite scores 100</td>
+<td width="50%"><a href="skills/django-security-review"><img src="docs/images/django-security-review.png" alt="django-security-review report"></a><br><b>django-security-review</b>: a verdict and the findings to fix first</td>
+</tr>
 <tr>
 <td width="50%"><a href="skills/csv-insights"><img src="docs/images/csv-insights.png" alt="csv-insights report"></a><br><b>csv-insights</b>: duplicates, spelling variants and an extra-zero outlier, found in a messy sales file</td>
 <td width="50%"><a href="skills/ad-spend-review"><img src="docs/images/ad-spend-review.png" alt="ad-spend-review report"></a><br><b>ad-spend-review</b>: a client-ready weekly report with next steps</td>
@@ -61,8 +66,8 @@ Then just ask in plain words, e.g. *"check this CSV"*. The agent loads the skill
 
 ## Why you can trust them
 
-- **Tested, not guessed.** 152 automated checks across the six skills, run on Python 3.9 and 3.13 on every
-  push. Run any skill's own test with `python scripts/selftest.py`.
+- **Tested, not guessed.** 300 automated checks across the seven skills, run on Python 3.9 and 3.13 (and Windows)
+  on every push. Run any skill's own test with `python scripts/selftest.py`.
 - **Read-only by default.** No skill changes your files, accounts or servers without asking. The deploy skill
   never connects to your server, and the ad review never logs into an ad account.
 - **Private by design.** Secret values are masked in reports, and personal data (names, emails, phones) is

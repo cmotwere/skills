@@ -1,0 +1,658 @@
+{
+  "score": 20,
+  "grade": "reads as generic",
+  "words": 211,
+  "profile": "general",
+  "pattern_points": 74,
+  "points_per_100_words": 35.07,
+  "penalties": {
+    "patterns": 80.0
+  },
+  "by_family": {
+    "Stock phrases": 36,
+    "Template sentences": 12,
+    "Formatting tics": 12,
+    "Filler and hedges": 9,
+    "Chatbot openers and sign-offs": 5
+  },
+  "rhythm": {
+    "sentences": 19,
+    "words": 211,
+    "mean_sentence": 11.1,
+    "sd_sentence": 5.4,
+    "longest": 18,
+    "shortest": 2,
+    "reading_ease": 49.6,
+    "passive_share": 0.0
+  },
+  "rhythm_notes": [],
+  "rules": [
+    {
+      "rule": "emoji-bullets",
+      "family": "format",
+      "count": 4,
+      "message": "emoji used as bullets",
+      "suggestion": "plain bullets or prose"
+    },
+    {
+      "rule": "transitions",
+      "family": "filler",
+      "count": 3,
+      "message": "formal connector opening a sentence",
+      "suggestion": "often cut; 'also', 'so', 'and' read more naturally"
+    },
+    {
+      "rule": "triplets",
+      "family": "structure",
+      "count": 3,
+      "message": "list of three",
+      "suggestion": "two items, or one strong one"
+    },
+    {
+      "rule": "foster",
+      "family": "stock",
+      "count": 2,
+      "message": "'foster'",
+      "suggestion": "build, encourage, help"
+    },
+    {
+      "rule": "reveal-question",
+      "family": "structure",
+      "count": 2,
+      "message": "set-up question ('The result? ...')",
+      "suggestion": "just say it"
+    },
+    {
+      "rule": "testament",
+      "family": "stock",
+      "count": 1,
+      "message": "'a testament to'",
+      "suggestion": "shows, proves"
+    },
+    {
+      "rule": "fast-paced-world",
+      "family": "stock",
+      "count": 1,
+      "message": "a stock opener about 'today's world'",
+      "suggestion": "start with your actual point"
+    },
+    {
+      "rule": "landscape",
+      "family": "stock",
+      "count": 1,
+      "message": "'landscape' as a metaphor",
+      "suggestion": "market, field, rules, or name the specific thing"
+    },
+    {
+      "rule": "navigate",
+      "family": "stock",
+      "count": 1,
+      "message": "'navigate the complexities'",
+      "suggestion": "handle, deal with, work through"
+    },
+    {
+      "rule": "embark",
+      "family": "stock",
+      "count": 1,
+      "message": "'embark on a journey'",
+      "suggestion": "start, begin"
+    },
+    {
+      "rule": "journey",
+      "family": "stock",
+      "count": 1,
+      "message": "'journey' for a process",
+      "suggestion": "process, path, or the steps themselves"
+    },
+    {
+      "rule": "unlock",
+      "family": "stock",
+      "count": 1,
+      "message": "'unlock the potential'",
+      "suggestion": "get, use, make possible"
+    },
+    {
+      "rule": "game-changer",
+      "family": "stock",
+      "count": 1,
+      "message": "'game-changer'",
+      "suggestion": "say what changes and by how much"
+    },
+    {
+      "rule": "seamless",
+      "family": "stock",
+      "count": 1,
+      "message": "'seamless'",
+      "suggestion": "smooth, without extra steps, or drop it"
+    },
+    {
+      "rule": "elevate",
+      "family": "stock",
+      "count": 1,
+      "message": "'elevate your ...'",
+      "suggestion": "improve, raise"
+    },
+    {
+      "rule": "harness",
+      "family": "stock",
+      "count": 1,
+      "message": "'harness the power of'",
+      "suggestion": "use"
+    },
+    {
+      "rule": "crucial",
+      "family": "stock",
+      "count": 1,
+      "message": "'plays a crucial role'",
+      "suggestion": "say what it does"
+    },
+    {
+      "rule": "underscore",
+      "family": "stock",
+      "count": 1,
+      "message": "'underscores'",
+      "suggestion": "shows, highlights"
+    },
+    {
+      "rule": "showcase",
+      "family": "stock",
+      "count": 1,
+      "message": "'showcase'",
+      "suggestion": "show"
+    },
+    {
+      "rule": "dive-into",
+      "family": "stock",
+      "count": 1,
+      "message": "'let's dive into'",
+      "suggestion": "cut it, or 'here's how X works'"
+    },
+    {
+      "rule": "whether-youre",
+      "family": "stock",
+      "count": 1,
+      "message": "'Whether you're a beginner or an expert'",
+      "suggestion": "name the reader you actually mean"
+    },
+    {
+      "rule": "robust",
+      "family": "stock",
+      "count": 1,
+      "message": "'robust'",
+      "suggestion": "reliable, strong, or say what it withstands"
+    },
+    {
+      "rule": "leverage",
+      "family": "stock",
+      "count": 1,
+      "message": "'leverage' as a verb",
+      "suggestion": "use"
+    },
+    {
+      "rule": "synergy",
+      "family": "stock",
+      "count": 1,
+      "message": "'synergy'",
+      "suggestion": "say what works better together"
+    },
+    {
+      "rule": "empower",
+      "family": "stock",
+      "count": 1,
+      "message": "'empower'",
+      "suggestion": "let, help, give"
+    },
+    {
+      "rule": "important-to-note",
+      "family": "filler",
+      "count": 1,
+      "message": "'it's important to note that'",
+      "suggestion": "cut it and state the point"
+    },
+    {
+      "rule": "in-order-to",
+      "family": "filler",
+      "count": 1,
+      "message": "'in order to'",
+      "suggestion": "to"
+    },
+    {
+      "rule": "wide-range",
+      "family": "filler",
+      "count": 1,
+      "message": "'a wide range of'",
+      "suggestion": "many, or list them"
+    },
+    {
+      "rule": "in-conclusion",
+      "family": "filler",
+      "count": 1,
+      "message": "'In conclusion,'",
+      "suggestion": "end on the point itself"
+    },
+    {
+      "rule": "not-just",
+      "family": "structure",
+      "count": 1,
+      "message": "'It's not just X, it's Y'",
+      "suggestion": "say Y directly"
+    },
+    {
+      "rule": "hope-this-helps",
+      "family": "closing",
+      "count": 1,
+      "message": "chatbot sign-off",
+      "suggestion": "cut it"
+    },
+    {
+      "rule": "let-me-know",
+      "family": "closing",
+      "count": 1,
+      "message": "stock sign-off",
+      "suggestion": "cut it, or ask one specific question"
+    },
+    {
+      "rule": "bold",
+      "family": "format",
+      "count": 1,
+      "message": "4 bold phrases in 211 words: emphasis everywhere means emphasis nowhere",
+      "suggestion": "bold one thing per section at most"
+    },
+    {
+      "rule": "label-bullets",
+      "family": "format",
+      "count": 1,
+      "message": "4 bullets that start with a bold label",
+      "suggestion": "fine in a reference list; in an argument, use prose"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "unlock",
+      "family": "stock",
+      "weight": 2,
+      "line": 1,
+      "text": "Unlocking the Power",
+      "message": "'unlock the potential'",
+      "suggestion": "get, use, make possible"
+    },
+    {
+      "rule": "fast-paced-world",
+      "family": "stock",
+      "weight": 3,
+      "line": 3,
+      "text": "In today's fast-paced digital world",
+      "message": "a stock opener about 'today's world'",
+      "suggestion": "start with your actual point"
+    },
+    {
+      "rule": "not-just",
+      "family": "structure",
+      "weight": 3,
+      "line": 3,
+      "text": "It's not just a nice-to-have — it's",
+      "message": "'It's not just X, it's Y'",
+      "suggestion": "say Y directly"
+    },
+    {
+      "rule": "game-changer",
+      "family": "stock",
+      "weight": 2,
+      "line": 3,
+      "text": "game-changer",
+      "message": "'game-changer'",
+      "suggestion": "say what changes and by how much"
+    },
+    {
+      "rule": "whether-youre",
+      "family": "stock",
+      "weight": 2,
+      "line": 5,
+      "text": "Whether you're a local bakery or",
+      "message": "'Whether you're a beginner or an expert'",
+      "suggestion": "name the reader you actually mean"
+    },
+    {
+      "rule": "harness",
+      "family": "stock",
+      "weight": 2,
+      "line": 5,
+      "text": "harnessing the power",
+      "message": "'harness the power of'",
+      "suggestion": "use"
+    },
+    {
+      "rule": "elevate",
+      "family": "stock",
+      "weight": 2,
+      "line": 5,
+      "text": "elevate your",
+      "message": "'elevate your ...'",
+      "suggestion": "improve, raise"
+    },
+    {
+      "rule": "important-to-note",
+      "family": "filler",
+      "weight": 2,
+      "line": 5,
+      "text": "It's important to note that",
+      "message": "'it's important to note that'",
+      "suggestion": "cut it and state the point"
+    },
+    {
+      "rule": "in-order-to",
+      "family": "filler",
+      "weight": 1,
+      "line": 5,
+      "text": "in order to",
+      "message": "'in order to'",
+      "suggestion": "to"
+    },
+    {
+      "rule": "reveal-question",
+      "family": "structure",
+      "weight": 3,
+      "line": 5,
+      "text": "The secret?",
+      "message": "set-up question ('The result? ...')",
+      "suggestion": "just say it"
+    },
+    {
+      "rule": "dive-into",
+      "family": "stock",
+      "weight": 1,
+      "line": 7,
+      "text": "Let's dive into",
+      "message": "'let's dive into'",
+      "suggestion": "cut it, or 'here's how X works'"
+    },
+    {
+      "rule": "navigate",
+      "family": "stock",
+      "weight": 2,
+      "line": 7,
+      "text": "navigate the complexities",
+      "message": "'navigate the complexities'",
+      "suggestion": "handle, deal with, work through"
+    },
+    {
+      "rule": "landscape",
+      "family": "stock",
+      "weight": 2,
+      "line": 7,
+      "text": "business landscape",
+      "message": "'landscape' as a metaphor",
+      "suggestion": "market, field, rules, or name the specific thing"
+    },
+    {
+      "rule": "emoji-bullets",
+      "family": "format",
+      "weight": 2,
+      "line": 9,
+      "text": "📊",
+      "message": "emoji used as bullets",
+      "suggestion": "plain bullets or prose"
+    },
+    {
+      "rule": "bold",
+      "family": "format",
+      "weight": 2,
+      "line": 9,
+      "text": "**Track what matters:**",
+      "message": "4 bold phrases in 211 words: emphasis everywhere means emphasis nowhere",
+      "suggestion": "bold one thing per section at most"
+    },
+    {
+      "rule": "label-bullets",
+      "family": "format",
+      "weight": 2,
+      "line": 9,
+      "text": "**Track what matters:**",
+      "message": "4 bullets that start with a bold label",
+      "suggestion": "fine in a reference list; in an argument, use prose"
+    },
+    {
+      "rule": "crucial",
+      "family": "stock",
+      "weight": 1,
+      "line": 9,
+      "text": "crucial role",
+      "message": "'plays a crucial role'",
+      "suggestion": "say what it does"
+    },
+    {
+      "rule": "emoji-bullets",
+      "family": "format",
+      "weight": 2,
+      "line": 10,
+      "text": "🚀",
+      "message": "emoji used as bullets",
+      "suggestion": "plain bullets or prose"
+    },
+    {
+      "rule": "leverage",
+      "family": "stock",
+      "weight": 1,
+      "line": 10,
+      "text": "Leverage",
+      "message": "'leverage' as a verb",
+      "suggestion": "use"
+    },
+    {
+      "rule": "wide-range",
+      "family": "filler",
+      "weight": 1,
+      "line": 10,
+      "text": "a wide range of",
+      "message": "'a wide range of'",
+      "suggestion": "many, or list them"
+    },
+    {
+      "rule": "triplets",
+      "family": "structure",
+      "weight": 1,
+      "line": 10,
+      "text": "of seamless, robust, and intuitive features",
+      "message": "list of three",
+      "suggestion": "two items, or one strong one"
+    },
+    {
+      "rule": "seamless",
+      "family": "stock",
+      "weight": 1,
+      "line": 10,
+      "text": "seamless",
+      "message": "'seamless'",
+      "suggestion": "smooth, without extra steps, or drop it"
+    },
+    {
+      "rule": "robust",
+      "family": "stock",
+      "weight": 1,
+      "line": 10,
+      "text": "robust",
+      "message": "'robust'",
+      "suggestion": "reliable, strong, or say what it withstands"
+    },
+    {
+      "rule": "emoji-bullets",
+      "family": "format",
+      "weight": 2,
+      "line": 11,
+      "text": "💡",
+      "message": "emoji used as bullets",
+      "suggestion": "plain bullets or prose"
+    },
+    {
+      "rule": "foster",
+      "family": "stock",
+      "weight": 1,
+      "line": 11,
+      "text": "Foster",
+      "message": "'foster'",
+      "suggestion": "build, encourage, help"
+    },
+    {
+      "rule": "empower",
+      "family": "stock",
+      "weight": 1,
+      "line": 11,
+      "text": "Empower",
+      "message": "'empower'",
+      "suggestion": "let, help, give"
+    },
+    {
+      "rule": "triplets",
+      "family": "structure",
+      "weight": 1,
+      "line": 11,
+      "text": "make informed, confident, and strategic choices",
+      "message": "list of three",
+      "suggestion": "two items, or one strong one"
+    },
+    {
+      "rule": "emoji-bullets",
+      "family": "format",
+      "weight": 2,
+      "line": 12,
+      "text": "🤝",
+      "message": "emoji used as bullets",
+      "suggestion": "plain bullets or prose"
+    },
+    {
+      "rule": "foster",
+      "family": "stock",
+      "weight": 1,
+      "line": 12,
+      "text": "foster",
+      "message": "'foster'",
+      "suggestion": "build, encourage, help"
+    },
+    {
+      "rule": "synergy",
+      "family": "stock",
+      "weight": 2,
+      "line": 12,
+      "text": "synergy",
+      "message": "'synergy'",
+      "suggestion": "say what works better together"
+    },
+    {
+      "rule": "transitions",
+      "family": "filler",
+      "weight": 1,
+      "line": 14,
+      "text": "Moreover,",
+      "message": "formal connector opening a sentence",
+      "suggestion": "often cut; 'also', 'so', 'and' read more naturally"
+    },
+    {
+      "rule": "transitions",
+      "family": "filler",
+      "weight": 1,
+      "line": 14,
+      "text": "Furthermore,",
+      "message": "formal connector opening a sentence",
+      "suggestion": "often cut; 'also', 'so', 'and' read more naturally"
+    },
+    {
+      "rule": "underscore",
+      "family": "stock",
+      "weight": 1,
+      "line": 14,
+      "text": "underscores",
+      "message": "'underscores'",
+      "suggestion": "shows, highlights"
+    },
+    {
+      "rule": "transitions",
+      "family": "filler",
+      "weight": 1,
+      "line": 14,
+      "text": "Additionally,",
+      "message": "formal connector opening a sentence",
+      "suggestion": "often cut; 'also', 'so', 'and' read more naturally"
+    },
+    {
+      "rule": "showcase",
+      "family": "stock",
+      "weight": 1,
+      "line": 14,
+      "text": "showcases",
+      "message": "'showcase'",
+      "suggestion": "show"
+    },
+    {
+      "rule": "in-conclusion",
+      "family": "filler",
+      "weight": 2,
+      "line": 16,
+      "text": "Ultimately,",
+      "message": "'In conclusion,'",
+      "suggestion": "end on the point itself"
+    },
+    {
+      "rule": "embark",
+      "family": "stock",
+      "weight": 3,
+      "line": 16,
+      "text": "embarking on your data journey",
+      "message": "'embark on a journey'",
+      "suggestion": "start, begin"
+    },
+    {
+      "rule": "journey",
+      "family": "stock",
+      "weight": 1,
+      "line": 16,
+      "text": "your data journey",
+      "message": "'journey' for a process",
+      "suggestion": "process, path, or the steps themselves"
+    },
+    {
+      "rule": "testament",
+      "family": "stock",
+      "weight": 3,
+      "line": 16,
+      "text": "is a testament to",
+      "message": "'a testament to'",
+      "suggestion": "shows, proves"
+    },
+    {
+      "rule": "reveal-question",
+      "family": "structure",
+      "weight": 3,
+      "line": 16,
+      "text": "The result?",
+      "message": "set-up question ('The result? ...')",
+      "suggestion": "just say it"
+    },
+    {
+      "rule": "triplets",
+      "family": "structure",
+      "weight": 1,
+      "line": 16,
+      "text": "more resilient, agile, and future-ready business",
+      "message": "list of three",
+      "suggestion": "two items, or one strong one"
+    },
+    {
+      "rule": "hope-this-helps",
+      "family": "closing",
+      "weight": 3,
+      "line": 18,
+      "text": "I hope this helps",
+      "message": "chatbot sign-off",
+      "suggestion": "cut it"
+    },
+    {
+      "rule": "let-me-know",
+      "family": "closing",
+      "weight": 2,
+      "line": 18,
+      "text": "Let me know if you have any questions",
+      "message": "stock sign-off",
+      "suggestion": "cut it, or ask one specific question"
+    }
+  ]
+}
