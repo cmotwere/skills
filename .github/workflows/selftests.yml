@@ -33,6 +33,10 @@ jobs:
         run: |
           uv python install "${{ matrix.python }}"
           echo "PY=$(uv python find "${{ matrix.python }}")" >> "$GITHUB_ENV"
+      - name: Every SKILL.md parses the way installers read it
+        shell: bash
+        run: '"$PY" scripts/check_skills.py'
+
       - name: Run every skill's self-test
         shell: bash
         run: |

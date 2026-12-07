@@ -55,6 +55,7 @@ Then add a row to the table in the root `README.md`.
 Run every self-test on the oldest supported Python if you can:
 
 ```bash
+python scripts/check_skills.py   # SKILL.md front matter that installers can read
 for s in skills/*/; do python "$s/scripts/selftest.py" | tail -1; done
 ```
 
